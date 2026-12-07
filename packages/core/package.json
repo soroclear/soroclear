@@ -6,6 +6,7 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -15,8 +16,28 @@
   "files": [
     "dist"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soroclear/soroclear.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/soroclear/soroclear/issues"
+  },
+  "homepage": "https://github.com/soroclear/soroclear#readme",
+  "keywords": [
+    "soroban",
+    "stellar",
+    "blockchain",
+    "transaction",
+    "preview",
+    "security"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
