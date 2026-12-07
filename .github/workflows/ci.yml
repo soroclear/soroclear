@@ -26,14 +26,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint (packages/core)
-        run: pnpm --filter @soroclear/core lint
+      - name: Build
+        run: pnpm -r build
 
-      - name: Typecheck (packages/core)
-        run: pnpm --filter @soroclear/core typecheck
+      - name: Lint
+        run: pnpm -r lint
 
-      - name: Test (packages/core)
-        run: pnpm --filter @soroclear/core test
+      - name: Typecheck
+        run: pnpm -r typecheck
+
+      - name: Test
+        run: pnpm -r test
 
   integration-test:
     runs-on: ubuntu-latest

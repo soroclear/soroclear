@@ -1,5 +1,7 @@
 # SoroClear
 
+[![CI](https://github.com/soroclear/soroclear/actions/workflows/ci.yml/badge.svg)](https://github.com/soroclear/soroclear/actions/workflows/ci.yml)
+
 **Human-readable Soroban transaction previews — see token transfers, approvals
 and risk warnings before you sign.**
 
