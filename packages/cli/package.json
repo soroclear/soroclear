@@ -1,0 +1,20 @@
+{
+  "name": "@soroclear/cli",
+  "version": "0.0.1",
+  "description": "CLI tool for SoroClear transaction previews",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "soroclear": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@soroclear/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

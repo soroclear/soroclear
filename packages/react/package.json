@@ -1,0 +1,24 @@
+{
+  "name": "@soroclear/react",
+  "version": "0.0.1",
+  "description": "React components for SoroClear transaction previews",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@soroclear/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "react": "19.3.1",
+    "@types/react": "19.3.3"
+  }
+}

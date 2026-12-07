@@ -1,0 +1,18 @@
+{
+  "name": "@soroclear/demo",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Freighter demo page for SoroClear",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "echo 'Demo app not yet implemented'"
+  },
+  "dependencies": {
+    "@soroclear/core": "workspace:*",
+    "@soroclear/react": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}
