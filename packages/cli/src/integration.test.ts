@@ -154,6 +154,8 @@ describeIntegration("CLI integration (testnet)", () => {
 
       expect(result.exitCode).toBe(1);
       expect(result.stdout).toContain("UNLIMITED_APPROVAL");
+      expect(result.stdout).toContain("unlimited");
+      expect(result.stdout).not.toMatch(/\d{10,}/);
     },
     30_000,
   );

@@ -8,7 +8,7 @@ import type {
 import { simulate } from "./simulate.js";
 import { walkAuthEntries } from "./walker.js";
 import { TokenResolver, detectNetwork } from "./tokens.js";
-import { formatAmount } from "./amounts.js";
+import { formatAmount, I128_MAX } from "./amounts.js";
 import { analyzeWarnings } from "./warnings.js";
 
 /**
@@ -99,6 +99,12 @@ async function resolveTokenMetadata(
         // Could not resolve — use raw amount; warning emitted by analyzeWarnings
         action.amountHuman = action.amountRaw.toString();
         action.decimals = 0;
+      }
+
+      // An approval for (close to) the i128 max is effectively unlimited;
+      // show that instead of a 30+ digit number.
+      if (action.type === "token_approval" && action.amountRaw >= I128_MAX) {
+        action.amountHuman = "unlimited";
       }
     }
 

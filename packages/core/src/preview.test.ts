@@ -282,5 +282,76 @@ describe("previewTransaction", () => {
     expect(
       result.warnings.find((w) => w.code === "UNLIMITED_APPROVAL")?.severity,
     ).toBe("critical");
+
+    const approval = result.actions[0];
+    expect(approval.type).toBe("token_approval");
+    if (approval.type === "token_approval") {
+      expect(approval.amountHuman).toBe("unlimited");
+    }
+
+    expect(result.summary).toContain("Approve unlimited USDC");
+  });
+
+  it("shows 'unlimited' for an unlimited approval even when the token cannot be resolved", async () => {
+    const I128_MAX = (1n << 127n) - 1n;
+
+    const approvalEntry = makeAuthEntry(
+      makeContractFn(CONTRACT, "approve", [
+        makeAddrVal(ALICE),
+        makeAddrVal(BOB),
+        makeI128Val(I128_MAX),
+        xdr.ScVal.scvU32(999999),
+      ]),
+    );
+
+    vi.mocked(simulate).mockResolvedValue(mockSimSuccess([approvalEntry]));
+    vi.mocked(TokenResolver).prototype.resolve = vi
+      .fn()
+      .mockResolvedValue(null);
+
+    const result = await previewTransaction(
+      MOCK_TX_XDR,
+      "https://mock-rpc.example.com",
+      {
+        networkPassphrase: "Test SDF Network ; September 2015",
+      },
+    );
+
+    const approval = result.actions[0];
+    if (approval.type === "token_approval") {
+      expect(approval.amountHuman).toBe("unlimited");
+    }
+    expect(result.summary).toContain("Approve unlimited");
+  });
+
+  it("does not show 'unlimited' for an approval just below i128 max", async () => {
+    const JUST_BELOW_MAX = (1n << 127n) - 2n;
+
+    const approvalEntry = makeAuthEntry(
+      makeContractFn(CONTRACT, "approve", [
+        makeAddrVal(ALICE),
+        makeAddrVal(BOB),
+        makeI128Val(JUST_BELOW_MAX),
+        xdr.ScVal.scvU32(999999),
+      ]),
+    );
+
+    vi.mocked(simulate).mockResolvedValue(mockSimSuccess([approvalEntry]));
+    vi.mocked(TokenResolver).prototype.resolve = vi
+      .fn()
+      .mockResolvedValue({ assetCode: "USDC", decimals: 7 });
+
+    const result = await previewTransaction(
+      MOCK_TX_XDR,
+      "https://mock-rpc.example.com",
+      {
+        networkPassphrase: "Test SDF Network ; September 2015",
+      },
+    );
+
+    const approval = result.actions[0];
+    if (approval.type === "token_approval") {
+      expect(approval.amountHuman).not.toBe("unlimited");
+    }
   });
 });

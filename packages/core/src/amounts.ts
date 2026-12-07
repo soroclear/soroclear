@@ -1,5 +1,8 @@
 import { xdr } from "@stellar/stellar-sdk";
 
+/** i128 max = 2^127 - 1. An approval for this amount is treated as unlimited. */
+export const I128_MAX = (1n << 127n) - 1n;
+
 /**
  * Decode an i128 ScVal into a bigint.
  *

@@ -265,12 +265,17 @@ describeIntegration(
           (a) => a.type === "token_approval",
         );
         expect(approval).toBeDefined();
+        if (approval?.type === "token_approval") {
+          expect(approval.amountHuman).toBe("unlimited");
+        }
 
         const unlimitedWarning = result.warnings.find(
           (w) => w.code === "UNLIMITED_APPROVAL",
         );
         expect(unlimitedWarning).toBeDefined();
         expect(unlimitedWarning!.severity).toBe("critical");
+
+        expect(result.summary).toContain("Approve unlimited");
       },
       30_000,
     );

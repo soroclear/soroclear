@@ -43,7 +43,7 @@ const approvalAction: Action = {
   from: "GFROM",
   spender: "GSPENDER",
   amountRaw: (1n << 127n) - 1n,
-  amountHuman: "<unlimited>",
+  amountHuman: "unlimited",
   decimals: 7,
   expirationLedger: 999_999_999,
   depth: 0,
@@ -127,6 +127,12 @@ describe("formatActionTree", () => {
     expect(line).toContain("Approve");
     expect(line).toContain("GSPENDER");
     expect(line).toContain("TEST");
+  });
+
+  it("shows 'unlimited' for an unlimited approval instead of a giant number", () => {
+    const [line] = formatActionTree([approvalAction]);
+    expect(line).toContain("unlimited");
+    expect(line).not.toMatch(/\d{10,}/);
   });
 
   it("formats a contract_call with function and contract id", () => {

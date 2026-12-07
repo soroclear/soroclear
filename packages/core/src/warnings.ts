@@ -4,9 +4,7 @@ import type {
   PreviewOptions,
 } from "./types.js";
 import type { CredentialInfo } from "./walker.js";
-
-/** i128 max = 2^127 - 1 */
-const I128_MAX = (1n << 127n) - 1n;
+import { I128_MAX } from "./amounts.js";
 
 /** Default raw-amount threshold for LARGE_TRANSFER (10^12). */
 const DEFAULT_LARGE_TRANSFER_RAW = 10n ** 12n;
