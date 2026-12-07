@@ -50,6 +50,12 @@ export async function simulate(
       return makeFailure(txXdr, "Preview aborted", null);
     }
 
+    // Verify this is a Soroban transaction (single invokeHostFunction op)
+    const ops = tx.operations;
+    if (ops.length !== 1 || ops[0].type !== "invokeHostFunction") {
+      return makeFailure(txXdr, "Not a Soroban transaction", null);
+    }
+
     const server = new stellarRpc.Server(rpcUrl);
     const sim = await server.simulateTransaction(tx);
 

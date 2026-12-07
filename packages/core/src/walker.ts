@@ -47,9 +47,6 @@ export function walkEntry(entry: xdr.SorobanAuthorizationEntry): WalkEntryResult
   actions.push(rootAction);
   ctx.actionIndex++;
 
-  // Collect nested actions from ContractCall.subActions into the flat list
-  flattenSubActions(rootAction, actions, ctx);
-
   return { credential, actions, warnings };
 }
 
@@ -206,23 +203,3 @@ function decodeCredential(credentials: xdr.SorobanCredentials): CredentialInfo {
   return { type: "source_account", address: null };
 }
 
-/**
- * Flatten sub-actions from ContractCall nodes into the top-level list.
- * This doesn't duplicate them — they remain in subActions too —
- * but ensures the flat `actions[]` list has everything in traversal order.
- */
-function flattenSubActions(
-  action: Action,
-  _actions: Action[],
-  _ctx: ClassifyContext,
-): void {
-  if (action.type === "contract_call") {
-    for (const sub of action.subActions) {
-      // Sub-actions are already in the tree; we don't add to the flat list
-      // because the design says actions[] is "in invocation order" and
-      // ContractCall.subActions holds the nesting. The flat list is just
-      // the top-level entries.
-      flattenSubActions(sub, _actions, _ctx);
-    }
-  }
-}
