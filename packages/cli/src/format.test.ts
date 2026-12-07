@@ -198,14 +198,43 @@ describe("formatHuman", () => {
     expect(text).not.toContain("Warnings:");
   });
 
-  it("includes both sections when actions and warnings are present", () => {
+  it("omits the Actions section for a single leaf action, since the summary already covers it", () => {
     const text = formatHuman(
       makeResult({ actions: [transferAction], warnings: [warnWarning] }),
       { color: false },
     );
-    expect(text).toContain("Actions:");
+    expect(text).not.toContain("Actions:");
+    // The summary line itself is still present exactly once.
+    expect(text.match(/Transfer 0\.0000100 TEST -> GTO/g)).toHaveLength(1);
     expect(text).toContain("Warnings:");
     expect(text).toContain("BURN_DETECTED");
+  });
+
+  it("keeps the Actions section for a single top-level action that has sub-actions", () => {
+    const nested: Action = { ...transferAction, depth: 1 };
+    const text = formatHuman(
+      makeResult({ actions: [contractCall([nested])] }),
+      { color: false },
+    );
+    expect(text).toContain("Actions:");
+    expect(text).toContain("swap()");
+  });
+
+  it("keeps the Actions section when there are multiple top-level actions", () => {
+    const text = formatHuman(
+      makeResult({ actions: [transferAction, approvalAction] }),
+      { color: false },
+    );
+    expect(text).toContain("Actions:");
+  });
+
+  it("never prints the exact same non-empty line twice", () => {
+    const text = formatHuman(
+      makeResult({ actions: [transferAction], warnings: [criticalWarning] }),
+      { color: false },
+    );
+    const nonEmptyLines = text.split("\n").filter((l) => l.length > 0);
+    expect(new Set(nonEmptyLines).size).toBe(nonEmptyLines.length);
   });
 });
 

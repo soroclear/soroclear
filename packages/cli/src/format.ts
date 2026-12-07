@@ -97,10 +97,21 @@ export function formatHuman(result: PreviewResult, opts: { color: boolean }): st
   lines.push(paint("SoroClear preview", ANSI.bold, opts.color));
   lines.push(result.summary);
 
-  if (result.actions.length > 0) {
+  const treeLines = formatActionTree(result.actions);
+
+  // The summary is already a one-line rendering of a single top-level
+  // action. If that action has no sub-actions, the Actions section below
+  // would just repeat it (same content, only the address shortening
+  // differs), so skip it. A single action WITH sub-actions (e.g. a swap)
+  // still gets an Actions section, since the tree shows nesting the
+  // summary does not.
+  const summaryAlreadyCoversActions =
+    result.actions.length === 1 && treeLines.length === 1;
+
+  if (treeLines.length > 0 && !summaryAlreadyCoversActions) {
     lines.push("");
     lines.push(paint("Actions:", ANSI.bold, opts.color));
-    lines.push(...formatActionTree(result.actions));
+    lines.push(...treeLines);
   }
 
   if (result.warnings.length > 0) {
