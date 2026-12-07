@@ -10,3 +10,5 @@ export type {
   Warning,
   WarningCode,
 } from "./types.js";
+
+export { previewTransaction } from "./preview.js";
