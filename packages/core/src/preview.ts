@@ -9,6 +9,7 @@ import { simulate } from "./simulate.js";
 import { walkAuthEntries } from "./walker.js";
 import { TokenResolver, detectNetwork } from "./tokens.js";
 import { formatAmount } from "./amounts.js";
+import { analyzeWarnings } from "./warnings.js";
 
 /**
  * Preview a prepared-but-unsigned Soroban transaction.
@@ -45,36 +46,27 @@ export async function previewTransaction(
   }
 
   // 3. Walk the auth entries
-  const { actions, credentials, warnings } = walkAuthEntries(
+  const { actions, credentials, warnings: decodingWarnings } = walkAuthEntries(
     simResult.authEntries,
   );
 
-  // 4. Check for multiple signers
-  const distinctAddresses = new Set(
-    credentials
-      .filter((c) => c.type === "address" && c.address !== null)
-      .map((c) => c.address!),
-  );
-  if (distinctAddresses.size > 1) {
-    warnings.push({
-      code: "MULTIPLE_SIGNERS",
-      message: `Transaction requires authorisation from ${distinctAddresses.size} distinct addresses`,
-      severity: "warn",
-    });
-  }
-
-  // 5. Resolve token metadata and format amounts
+  // 4. Resolve token metadata and format amounts
   const tokenResolver = new TokenResolver(
     rpcUrl,
     networkPassphrase,
     options?.resolveToken,
   );
-  await resolveTokenMetadata(actions, tokenResolver, warnings);
+  await resolveTokenMetadata(actions, tokenResolver);
 
-  // 6. Check for self-transfers and large transfers
-  checkTransferWarnings(actions, warnings, options);
+  // 5. Analyse warnings (centralised in warnings.ts)
+  const warnings = analyzeWarnings(
+    actions,
+    credentials,
+    options,
+    decodingWarnings,
+  );
 
-  // 7. Build the summary
+  // 6. Build the summary
   const summary = buildSummary(actions, warnings);
 
   return {
@@ -95,11 +87,8 @@ export async function previewTransaction(
 async function resolveTokenMetadata(
   actions: Action[],
   resolver: TokenResolver,
-  warnings: Warning[],
 ): Promise<void> {
-  for (let i = 0; i < actions.length; i++) {
-    const action = actions[i];
-
+  for (const action of actions) {
     if (action.type === "token_transfer" || action.type === "token_approval") {
       const meta = await resolver.resolve(action.contractId);
       if (meta) {
@@ -107,103 +96,17 @@ async function resolveTokenMetadata(
         action.decimals = meta.decimals;
         action.amountHuman = formatAmount(action.amountRaw, meta.decimals);
       } else {
-        // Could not resolve — use raw amount and emit warning
+        // Could not resolve — use raw amount; warning emitted by analyzeWarnings
         action.amountHuman = action.amountRaw.toString();
         action.decimals = 0;
-        warnings.push({
-          code: "UNKNOWN_TOKEN",
-          message: `Could not resolve token metadata for ${action.contractId}`,
-          severity: "warn",
-          actionIndex: i,
-        });
-      }
-
-      // Check for unlimited approval
-      if (action.type === "token_approval") {
-        // i128 max is (2^127) - 1
-        const I128_MAX = (1n << 127n) - 1n;
-        if (action.amountRaw >= I128_MAX) {
-          warnings.push({
-            code: "UNLIMITED_APPROVAL",
-            message: `Unlimited approval granted to ${action.spender} on ${action.assetCode ?? action.contractId}`,
-            severity: "critical",
-            actionIndex: i,
-          });
-        }
       }
     }
 
     // Recurse into sub-actions of contract calls
     if (action.type === "contract_call" && action.subActions.length > 0) {
-      await resolveTokenMetadata(action.subActions, resolver, warnings);
+      await resolveTokenMetadata(action.subActions, resolver);
     }
   }
-}
-
-/**
- * Check for self-transfers and large transfers.
- */
-function checkTransferWarnings(
-  actions: Action[],
-  warnings: Warning[],
-  options?: PreviewOptions,
-): void {
-  for (let i = 0; i < actions.length; i++) {
-    const action = actions[i];
-
-    if (action.type === "token_transfer") {
-      // Self-transfer check
-      if (action.from === action.to) {
-        warnings.push({
-          code: "SELF_TRANSFER",
-          message: `Self-transfer: ${action.from} is both sender and recipient`,
-          severity: "info",
-          actionIndex: i,
-        });
-      }
-
-      // Large transfer check
-      if (options?.largeTransferThreshold && action.assetCode) {
-        const threshold = options.largeTransferThreshold[action.assetCode];
-        if (threshold) {
-          // Compare as strings of decimal numbers — both are already formatted
-          // without floating point, so we can compare the numeric values.
-          const thresholdRaw = parseDecimalToBigint(threshold, action.decimals);
-          if (action.amountRaw > thresholdRaw) {
-            warnings.push({
-              code: "LARGE_TRANSFER",
-              message: `Transfer of ${action.amountHuman} ${action.assetCode} exceeds threshold of ${threshold}`,
-              severity: "warn",
-              actionIndex: i,
-            });
-          }
-        }
-      }
-    }
-
-    // Recurse into sub-actions
-    if (action.type === "contract_call") {
-      checkTransferWarnings(action.subActions, warnings, options);
-    }
-  }
-}
-
-/**
- * Parse a human-readable decimal string into a bigint with the given decimals.
- */
-function parseDecimalToBigint(value: string, decimals: number): bigint {
-  const parts = value.split(".");
-  const wholePart = parts[0] ?? "0";
-  let fracPart = parts[1] ?? "";
-
-  // Pad or truncate fractional part to match decimals
-  if (fracPart.length < decimals) {
-    fracPart = fracPart.padEnd(decimals, "0");
-  } else {
-    fracPart = fracPart.slice(0, decimals);
-  }
-
-  return BigInt(wholePart + fracPart);
 }
 
 /**
