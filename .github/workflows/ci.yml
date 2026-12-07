@@ -55,8 +55,20 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
+      - name: Cache cargo and stellar-cli
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            contracts/test-token/target
+            contracts/test-swap/target
+          key: ${{ runner.os }}-cargo-stellar-cli-${{ hashFiles('contracts/**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-stellar-cli-
+
       - name: Install stellar-cli
-        run: cargo install stellar-cli --locked
+        run: command -v stellar >/dev/null 2>&1 || cargo install stellar-cli --locked
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
