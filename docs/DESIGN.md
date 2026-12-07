@@ -347,3 +347,14 @@ SoroClear is a **simulation-time preview**. It has fundamental limits:
 7. **Asset code resolution.** We query `symbol()` on-chain or via the user's
    resolver. A malicious token can return any symbol (e.g. "USDC") to confuse
    the user. SoroClear does not verify that a token is *the* canonical USDC.
+
+8. **Implicit contract auth is invisible.** The auth tree only shows
+   invocations that require authorisation from an address (a signer, via
+   `require_auth`). Value moved by a contract spending its own balance — for
+   example, a swap contract sending the counter-asset back to the user out of
+   its own holdings — authorises itself implicitly and never appears in the
+   tree. SoroClear therefore shows what the signer authorises, not every
+   balance change the transaction causes. A future improvement is
+   cross-checking the simulation's events (e.g. SEP-41 transfer events) against
+   the decoded auth tree to surface balance changes the signer didn't directly
+   authorise.
