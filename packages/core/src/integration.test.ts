@@ -10,7 +10,7 @@
  *   3. Run: SOROCLEAR_INTEGRATION=1 pnpm --filter @soroclear/core test
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,7 @@ import {
   TransactionBuilder,
   Networks,
   Operation,
+  Asset,
   Account,
   xdr,
   Address,
@@ -50,7 +51,20 @@ function loadContracts(): TestnetContracts {
     dirname(fileURLToPath(import.meta.url)),
     "../../../contracts/.testnet-contracts.json",
   );
-  return JSON.parse(readFileSync(jsonPath, "utf-8")) as TestnetContracts;
+  let contracts: TestnetContracts;
+  try {
+    contracts = JSON.parse(readFileSync(jsonPath, "utf-8")) as TestnetContracts;
+  } catch {
+    throw new Error(
+      "contracts/.testnet-contracts.json not found. Run contracts/deploy-testnet.sh first.",
+    );
+  }
+  if (!contracts.tokenId || !contracts.swapId || !contracts.deployerPublic) {
+    throw new Error(
+      "contracts/.testnet-contracts.json has empty contract IDs. Run contracts/deploy-testnet.sh first.",
+    );
+  }
+  return contracts;
 }
 
 // ---------------------------------------------------------------------------
@@ -115,7 +129,7 @@ async function buildClassicPaymentTx(
     .addOperation(
       Operation.payment({
         destination: sourcePublic, // self-payment
-        asset: { code: "XLM", issuer: undefined } as never,
+        asset: Asset.native(),
         amount: "10",
       }),
     )
@@ -134,18 +148,9 @@ describeIntegration(
   () => {
     let contracts: TestnetContracts;
 
-    // Load contracts once
-    try {
+    beforeAll(() => {
       contracts = loadContracts();
-    } catch {
-      // If file doesn't exist, tests will be skipped by describeIntegration
-      contracts = {
-        tokenId: "",
-        swapId: "",
-        deployerPublic: "",
-        rpcUrl: "",
-      };
-    }
+    });
 
     it(
       "previews a simple transfer",
@@ -188,6 +193,45 @@ describeIntegration(
         expect(
           result.warnings.filter((w) => w.severity === "critical"),
         ).toHaveLength(0);
+      },
+      30_000,
+    );
+
+    it(
+      "resolves token metadata on-chain",
+      async () => {
+        const { tokenId, deployerPublic, rpcUrl } = contracts;
+        const bob = Keypair.random().publicKey();
+
+        const txXdr = await buildInvokeTx(
+          rpcUrl,
+          deployerPublic,
+          tokenId,
+          "transfer",
+          [
+            new Address(deployerPublic).toScVal(),
+            new Address(bob).toScVal(),
+            makeI128Val(100n), // 100 raw = 0.0000100 with 7 decimals
+          ],
+        );
+
+        // No resolveToken option: previewTransaction must query
+        // symbol() / decimals() on-chain itself.
+        const result = await previewTransaction(txXdr, rpcUrl, {
+          networkPassphrase: NETWORK_PASSPHRASE,
+        });
+
+        expect(result.ok).toBe(true);
+
+        const transfer = result.actions.find(
+          (a) => a.type === "token_transfer",
+        );
+        expect(transfer).toBeDefined();
+        if (transfer?.type === "token_transfer") {
+          expect(transfer.assetCode).toBe("TEST");
+          expect(transfer.decimals).toBe(7);
+          expect(transfer.amountHuman).toBe("0.0000100");
+        }
       },
       30_000,
     );
@@ -259,21 +303,34 @@ describeIntegration(
         });
 
         expect(result.ok).toBe(true);
-        expect(result.actions.length).toBeGreaterThanOrEqual(1);
 
-        // The top-level action should be a contract_call to swap
-        const topAction = result.actions.find(
-          (a) => a.type === "contract_call",
+        // Exactly one top-level action: the swap call itself.
+        expect(result.actions).toHaveLength(1);
+        const topAction = result.actions[0];
+        expect(topAction.type).toBe("contract_call");
+        if (topAction.type !== "contract_call") {
+          throw new Error("expected contract_call");
+        }
+        expect(topAction.function).toBe("swap");
+        expect(topAction.depth).toBe(0);
+
+        // The user-authorised token_a transfer (user -> swap contract)
+        // appears as a sub-action, since it is nested inside the same
+        // authorisation entry the user signs for `swap`.
+        //
+        // The swap contract's own token_b transfer back to the user is
+        // authorised implicitly by the contract (it spends its own
+        // balance) and does NOT appear in the auth tree — see
+        // docs/DESIGN.md's "honest limits" section.
+        const tokenATransfer = topAction.subActions.find(
+          (s) => s.type === "token_transfer",
         );
-        // If the auth tree has a swap call, it should have sub-actions
-        // Note: depending on how the RPC structures auth, the swap's
-        // sub-invocations may appear as separate top-level entries
-        // or as nested subActions. Either is valid.
-        const hasTransfers =
-          result.actions.some((a) => a.type === "token_transfer") ||
-          (topAction?.type === "contract_call" &&
-            topAction.subActions.some((s) => s.type === "token_transfer"));
-        expect(hasTransfers).toBe(true);
+        expect(tokenATransfer).toBeDefined();
+        if (tokenATransfer?.type === "token_transfer") {
+          expect(tokenATransfer.depth).toBe(1);
+          expect(tokenATransfer.from).toBe(deployerPublic);
+          expect(tokenATransfer.amountRaw).toBe(50n);
+        }
       },
       30_000,
     );
