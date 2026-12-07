@@ -34,3 +34,42 @@ jobs:
 
       - name: Test (packages/core)
         run: pnpm --filter @soroclear/core test
+
+  integration-test:
+    runs-on: ubuntu-latest
+    if: vars.SOROCLEAR_INTEGRATION == '1'
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install stellar-cli
+        run: cargo install stellar-cli --locked
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build contracts
+        run: bash contracts/build.sh
+
+      - name: Deploy to testnet
+        run: bash contracts/deploy-testnet.sh
+        env:
+          SOROCLEAR_DEPLOYER_SECRET: ${{ secrets.SOROCLEAR_DEPLOYER_SECRET }}
+
+      - name: Run integration tests
+        run: SOROCLEAR_INTEGRATION=1 pnpm --filter @soroclear/core test
+        env:
+          SOROCLEAR_INTEGRATION: "1"
