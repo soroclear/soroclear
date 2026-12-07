@@ -204,9 +204,27 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@stellar/stellar-sdk':
+        specifier: 17.5.0
+        version: 17.5.0(debug@4.4.3)
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      '@typescript-eslint/eslint-plugin':
+        specifier: 8.75.0
+        version: 8.75.0(@typescript-eslint/parser@8.75.0(eslint@10.16.0)(typescript@6.0.3))(eslint@10.16.0)(typescript@6.0.3)
+      '@typescript-eslint/parser':
+        specifier: 8.75.0
+        version: 8.75.0(eslint@10.16.0)(typescript@6.0.3)
+      eslint:
+        specifier: 10.16.0
+        version: 10.16.0
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11))
 
   packages/core:
     dependencies:
