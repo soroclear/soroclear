@@ -133,6 +133,16 @@ export interface PreviewOptions {
   resolveToken?: (contractId: string) => Promise<TokenMeta | null>;
   /** Threshold (in human-readable units) above which LARGE_TRANSFER fires. */
   largeTransferThreshold?: Record<string, string>;
+  /**
+   * Current ledger sequence number. When provided, enables the
+   * APPROVAL_LONG_EXPIRY check (expirationLedger > currentLedger + 1_000_000).
+   */
+  currentLedger?: number;
+  /**
+   * Contract addresses exempt from STATE_EXPIRY_RISK warnings.
+   * Actions at depth >= 3 touching contracts not in this list emit a warning.
+   */
+  trustedContracts?: string[];
 }
 
 // ---------------------------------------------------------------------------
