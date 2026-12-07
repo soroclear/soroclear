@@ -1,0 +1,74 @@
+# @soroclear/cli
+
+A command-line tool for previewing prepared-but-unsigned Soroban
+transactions: decode the authorisation tree and see token transfers,
+approvals, contract calls and risk warnings before signing.
+
+Zero runtime dependencies beyond `@soroclear/core`.
+
+## Install
+
+```sh
+npm install -g @soroclear/cli
+```
+
+Requires Node.js >= 20.
+
+## Usage
+
+```
+soroclear preview [xdr] [options]
+```
+
+### XDR input (pick one)
+
+| Form | Example |
+| --- | --- |
+| Positional argument | `soroclear preview AAAAAgAAAA...` |
+| From a file | `soroclear preview --file tx.xdr` |
+| From stdin | `cat tx.xdr \| soroclear preview -` |
+
+### Options
+
+| Flag | Description | Default |
+| --- | --- | --- |
+| `--rpc <url>` | Soroban RPC endpoint | `https://soroban-testnet.stellar.org` |
+| `--network <name>` | `testnet`, `mainnet`, `futurenet`, or a raw passphrase | `testnet` |
+| `--json` | Print the full result as JSON | off |
+| `--raw` | Include the raw simulation response in `--json` output | off |
+| `--trusted <contractId>` | Mark a contract as trusted (repeatable) | none |
+| `--current-ledger <n>` | Current ledger sequence; enables the `APPROVAL_LONG_EXPIRY` warning | unset |
+| `--no-color` | Disable ANSI colors | off |
+| `-h, --help` | Show help | |
+| `-v, --version` | Show the version number | |
+
+ANSI colors are also disabled automatically when stdout is not a TTY or
+when the `NO_COLOR` environment variable is set.
+
+### Examples
+
+```sh
+# Preview a transaction on testnet
+soroclear preview AAAAAgAAAA...
+
+# Preview on mainnet, as JSON, with the raw simulation response included
+soroclear preview --network mainnet --json --raw AAAAAgAAAA...
+
+# Pipe XDR in from a file
+cat tx.xdr | soroclear preview -
+```
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Preview succeeded, no critical warnings |
+| `1` | Preview succeeded, at least one critical warning (e.g. `UNLIMITED_APPROVAL`) |
+| `2` | Preview failed (simulation error), or bad usage |
+
+Results print to stdout; errors print to stderr.
+
+## Documentation
+
+See the [repository docs](https://github.com/soroclear/soroclear/blob/main/docs/DESIGN.md)
+for the full type reference and this library's honest limits.
