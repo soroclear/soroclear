@@ -134,6 +134,19 @@ export function parseArgs(argv: string[]): ParsedArgs {
     throw new ArgsError("--network must not be empty");
   }
 
+  const rpcExplicit = values.rpc !== undefined;
+  if (
+    !help &&
+    !version &&
+    network.toLowerCase() !== DEFAULT_NETWORK &&
+    !rpcExplicit
+  ) {
+    throw new ArgsError(
+      `--network ${network} requires --rpc to be set explicitly ` +
+        `(the default RPC endpoint, ${DEFAULT_RPC_URL}, is testnet-only)`,
+    );
+  }
+
   let currentLedger: number | undefined;
   if (values["current-ledger"] !== undefined) {
     const raw = values["current-ledger"];

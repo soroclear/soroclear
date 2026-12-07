@@ -79,19 +79,62 @@ describe("parseArgs: flags", () => {
     expect(args.rpcUrl).toBe("https://example.org/rpc");
   });
 
-  it("--network overrides the default network", () => {
-    const args = parseArgs(["AAAA", "--network", "mainnet"]);
+  it("--network overrides the default network when --rpc is also given", () => {
+    const args = parseArgs([
+      "AAAA",
+      "--network",
+      "mainnet",
+      "--rpc",
+      "https://mainnet.example.org",
+    ]);
     expect(args.network).toBe("mainnet");
   });
 
-  it("accepts a raw passphrase as --network", () => {
-    const args = parseArgs(["AAAA", "--network", "My Custom Passphrase"]);
+  it("accepts a raw passphrase as --network when --rpc is also given", () => {
+    const args = parseArgs([
+      "AAAA",
+      "--network",
+      "My Custom Passphrase",
+      "--rpc",
+      "https://custom.example.org",
+    ]);
     expect(args.network).toBe("My Custom Passphrase");
   });
 
   it("throws on an empty --network value", () => {
     expect(() => parseArgs(["AAAA", "--network", ""])).toThrow(ArgsError);
     expect(() => parseArgs(["AAAA", "--network", "   "])).toThrow(ArgsError);
+  });
+
+  it("throws when --network is non-testnet and --rpc was not given", () => {
+    expect(() => parseArgs(["AAAA", "--network", "mainnet"])).toThrow(
+      ArgsError,
+    );
+    expect(() =>
+      parseArgs(["AAAA", "--network", "futurenet"]),
+    ).toThrow(ArgsError);
+    expect(() =>
+      parseArgs(["AAAA", "--network", "Some Custom Passphrase"]),
+    ).toThrow(ArgsError);
+  });
+
+  it("does not throw when --network is testnet (explicit or default) without --rpc", () => {
+    expect(() => parseArgs(["AAAA"])).not.toThrow();
+    expect(() => parseArgs(["AAAA", "--network", "testnet"])).not.toThrow();
+    expect(() => parseArgs(["AAAA", "--network", "TESTNET"])).not.toThrow();
+  });
+
+  it("does not throw for a non-testnet --network when --rpc is explicit", () => {
+    expect(() =>
+      parseArgs(["AAAA", "--network", "mainnet", "--rpc", "https://x.org"]),
+    ).not.toThrow();
+  });
+
+  it("does not require --rpc for a non-testnet --network when --help or --version is set", () => {
+    expect(() => parseArgs(["--help", "--network", "mainnet"])).not.toThrow();
+    expect(() =>
+      parseArgs(["--version", "--network", "mainnet"]),
+    ).not.toThrow();
   });
 
   it("--json sets json to true", () => {

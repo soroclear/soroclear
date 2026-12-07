@@ -83,6 +83,15 @@ describe("run: bad usage", () => {
     const code = await run(["AAAA", "--bogus"], io, previewFn);
     expect(code).toBe(2);
   });
+
+  it("exits 2 with a clear message when --network is non-testnet without --rpc", async () => {
+    const { io, stderr } = makeIO();
+    const previewFn: PreviewFn = vi.fn();
+    const code = await run(["AAAA", "--network", "mainnet"], io, previewFn);
+    expect(code).toBe(2);
+    expect(stderr.join("")).toContain("--rpc");
+    expect(previewFn).not.toHaveBeenCalled();
+  });
 });
 
 describe("run: exit code mapping", () => {
@@ -182,6 +191,8 @@ describe("run: option mapping", () => {
         "AAAA",
         "--network",
         "mainnet",
+        "--rpc",
+        "https://mainnet.example.org",
         "--trusted",
         "CONTRACT_A",
         "--current-ledger",
