@@ -28,5 +28,7 @@ const io: RunIO = {
   env: process.env,
 };
 
-const exitCode = await run(process.argv.slice(2), io, previewTransaction);
-process.exit(exitCode);
+// Setting process.exitCode (rather than calling process.exit()) lets
+// Node finish flushing stdout/stderr before exiting, so piped output
+// (e.g. `soroclear preview ... | less`) is never truncated.
+process.exitCode = await run(process.argv.slice(2), io, previewTransaction);
