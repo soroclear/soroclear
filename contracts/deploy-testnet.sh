@@ -7,6 +7,7 @@ NETWORK="testnet"
 RPC_URL="https://soroban-testnet.stellar.org"
 TOKEN_WASM="$SCRIPT_DIR/test-token/target/wasm32-unknown-unknown/release/test_token.wasm"
 SWAP_WASM="$SCRIPT_DIR/test-swap/target/wasm32-unknown-unknown/release/test_swap.wasm"
+MALICIOUS_TOKEN_WASM="$SCRIPT_DIR/test-malicious-token/target/wasm32-unknown-unknown/release/test_malicious_token.wasm"
 DEPLOYER_IDENTITY="soroclear-deployer"
 
 # ---------------------------------------------------------------------------
@@ -34,14 +35,20 @@ echo "Deployer: $DEPLOYER_PUBLIC"
 if [ -f "$JSON_FILE" ]; then
   echo "Found existing $JSON_FILE — checking if contracts are alive..."
   TOKEN_ID=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).tokenId)" -- "$JSON_FILE" 2>/dev/null || true)
-  if [ -n "$TOKEN_ID" ]; then
+  MALICIOUS_TOKEN_ID=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).maliciousTokenId || '')" -- "$JSON_FILE" 2>/dev/null || true)
+  if [ -n "$TOKEN_ID" ] && [ -n "$MALICIOUS_TOKEN_ID" ]; then
     # Quick health check: try to read the token symbol
     HEALTH=$(stellar contract invoke \
       --id "$TOKEN_ID" \
       --source-account "$DEPLOYER_IDENTITY" \
       --network "$NETWORK" \
       -- symbol 2>/dev/null || true)
-    if [ -n "$HEALTH" ]; then
+    MALICIOUS_HEALTH=$(stellar contract invoke \
+      --id "$MALICIOUS_TOKEN_ID" \
+      --source-account "$DEPLOYER_IDENTITY" \
+      --network "$NETWORK" \
+      -- symbol 2>/dev/null || true)
+    if [ -n "$HEALTH" ] && [ -n "$MALICIOUS_HEALTH" ]; then
       echo "Contracts still alive (symbol=$HEALTH). Skipping deploy."
       cat "$JSON_FILE"
       exit 0
@@ -54,7 +61,7 @@ fi
 # ---------------------------------------------------------------------------
 # Check WASM files exist
 # ---------------------------------------------------------------------------
-if [ ! -f "$TOKEN_WASM" ] || [ ! -f "$SWAP_WASM" ]; then
+if [ ! -f "$TOKEN_WASM" ] || [ ! -f "$SWAP_WASM" ] || [ ! -f "$MALICIOUS_TOKEN_WASM" ]; then
   echo "ERROR: WASM files not found. Run contracts/build.sh first."
   exit 1
 fi
@@ -112,12 +119,32 @@ stellar contract invoke \
   --amount "10000000000"
 
 # ---------------------------------------------------------------------------
+# Deploy test-malicious-token
+# ---------------------------------------------------------------------------
+echo "Deploying test-malicious-token..."
+MALICIOUS_TOKEN_ID=$(stellar contract deploy \
+  --wasm "$MALICIOUS_TOKEN_WASM" \
+  --source-account "$DEPLOYER_IDENTITY" \
+  --network "$NETWORK")
+echo "  test-malicious-token deployed: $MALICIOUS_TOKEN_ID"
+
+echo "Initializing test-malicious-token..."
+stellar contract invoke \
+  --id "$MALICIOUS_TOKEN_ID" \
+  --source-account "$DEPLOYER_IDENTITY" \
+  --network "$NETWORK" \
+  -- initialize \
+  --admin "$DEPLOYER_PUBLIC" \
+  --supply "10000000000000"
+
+# ---------------------------------------------------------------------------
 # Write output
 # ---------------------------------------------------------------------------
 cat > "$JSON_FILE" <<EOF
 {
   "tokenId": "$TOKEN_ID",
   "swapId": "$SWAP_ID",
+  "maliciousTokenId": "$MALICIOUS_TOKEN_ID",
   "deployerPublic": "$DEPLOYER_PUBLIC",
   "rpcUrl": "$RPC_URL"
 }
