@@ -4,10 +4,30 @@ React hook and components for rendering [SoroClear](https://github.com/soroclear
 transaction previews: show a human-readable breakdown of a prepared-but-unsigned
 Soroban transaction before the user signs it.
 
-## Install
+## Use from a clone
+
+**Not published to npm.** Use it from a clone of the repository:
 
 ```sh
-npm install @soroclear/react @soroclear/core
+git clone https://github.com/soroclear/soroclear.git
+cd soroclear
+pnpm install
+pnpm --filter @soroclear/react build
+```
+
+Then depend on it from another package in the same pnpm workspace with
+`"@soroclear/react": "workspace:*"`, or pack it for an external project and
+install it **together with the `@soroclear/core` tarball in the same
+`npm install` command** (installing the React tarball alone fails: it
+depends on `@soroclear/core` by exact version, which isn't published to npm
+either, so npm tries the registry and 404s):
+
+```sh
+cd packages/core && pnpm pack && cd ../react && pnpm pack
+cd /path/to/your/project
+npm install /path/to/soroclear/packages/core/soroclear-core-0.0.1.tgz \
+            /path/to/soroclear/packages/react/soroclear-react-0.0.1.tgz \
+            react@">=18" react-dom@">=18"
 ```
 
 Requires React >= 18.
