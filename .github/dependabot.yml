@@ -1,10 +1,10 @@
 version: 2
 updates:
-  # pnpm workspace: a single root entry covers the root package.json plus
-  # every workspace package under packages/* and apps/*, since Dependabot
-  # reads pnpm-workspace.yaml / pnpm-lock.yaml to discover them.
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/"
+      - "/packages/*"
+      - "/apps/*"
     schedule:
       interval: "weekly"
 
