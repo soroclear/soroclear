@@ -1,0 +1,177 @@
+/*
+ * Optional theme for @soroclear/react.
+ * Import with: import "@soroclear/react/styles.css";
+ *
+ * Every rule is scoped under .soroclear-preview and keyed off the
+ * "soroclear-" prefixed class names the components render, so this
+ * stylesheet is safe to drop into any app without colliding with
+ * existing styles. Override the CSS variables below to theme it.
+ */
+
+.soroclear-preview {
+  --soroclear-color-bg: #ffffff;
+  --soroclear-color-fg: #1a1a1a;
+  --soroclear-color-muted: #6b7280;
+  --soroclear-color-border: #e5e7eb;
+  --soroclear-color-accent: #2563eb;
+  --soroclear-color-critical-bg: #fef2f2;
+  --soroclear-color-critical-fg: #991b1b;
+  --soroclear-color-critical-border: #fca5a5;
+  --soroclear-color-warn-bg: #fffbeb;
+  --soroclear-color-warn-fg: #92400e;
+  --soroclear-color-warn-border: #fde68a;
+  --soroclear-color-info-bg: #eff6ff;
+  --soroclear-color-info-fg: #1e40af;
+  --soroclear-color-info-border: #bfdbfe;
+  --soroclear-color-unlimited-bg: #fef2f2;
+  --soroclear-color-unlimited-border: #f87171;
+
+  background: var(--soroclear-color-bg);
+  color: var(--soroclear-color-fg);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  border: 1px solid var(--soroclear-color-border);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .soroclear-preview {
+    --soroclear-color-bg: #1a1a1a;
+    --soroclear-color-fg: #f3f4f6;
+    --soroclear-color-muted: #9ca3af;
+    --soroclear-color-border: #374151;
+    --soroclear-color-accent: #60a5fa;
+    --soroclear-color-critical-bg: #450a0a;
+    --soroclear-color-critical-fg: #fca5a5;
+    --soroclear-color-critical-border: #7f1d1d;
+    --soroclear-color-warn-bg: #451a03;
+    --soroclear-color-warn-fg: #fde68a;
+    --soroclear-color-warn-border: #78350f;
+    --soroclear-color-info-bg: #1e3a8a;
+    --soroclear-color-info-fg: #bfdbfe;
+    --soroclear-color-info-border: #1e40af;
+    --soroclear-color-unlimited-bg: #450a0a;
+    --soroclear-color-unlimited-border: #b91c1c;
+  }
+}
+
+.soroclear-summary {
+  font-weight: 600;
+  font-size: 1rem;
+  margin: 0 0 12px;
+}
+
+.soroclear-section {
+  margin-top: 16px;
+}
+
+.soroclear-heading {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--soroclear-color-muted);
+  margin: 0 0 8px;
+}
+
+.soroclear-action-list,
+.soroclear-warning-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.soroclear-action-list-nested {
+  margin-top: 4px;
+}
+
+.soroclear-action {
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+
+.soroclear-unlimited {
+  background: var(--soroclear-color-unlimited-bg);
+  border: 1px solid var(--soroclear-color-unlimited-border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-weight: 600;
+}
+
+.soroclear-address {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.soroclear-copy-button {
+  font-size: 0.75em;
+  padding: 1px 6px;
+  border: 1px solid var(--soroclear-color-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--soroclear-color-accent);
+  cursor: pointer;
+}
+
+.soroclear-copy-button:hover {
+  background: var(--soroclear-color-border);
+}
+
+.soroclear-raw-xdr {
+  margin-top: 4px;
+}
+
+.soroclear-raw-xdr pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 0.8em;
+  background: var(--soroclear-color-border);
+  padding: 8px;
+  border-radius: 4px;
+}
+
+.soroclear-warning {
+  border-radius: 4px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--soroclear-color-border);
+}
+
+.soroclear-warning-critical {
+  background: var(--soroclear-color-critical-bg);
+  color: var(--soroclear-color-critical-fg);
+  border-color: var(--soroclear-color-critical-border);
+}
+
+.soroclear-warning-warn {
+  background: var(--soroclear-color-warn-bg);
+  color: var(--soroclear-color-warn-fg);
+  border-color: var(--soroclear-color-warn-border);
+}
+
+.soroclear-warning-info {
+  background: var(--soroclear-color-info-bg);
+  color: var(--soroclear-color-info-fg);
+  border-color: var(--soroclear-color-info-border);
+}
+
+.soroclear-warning-severity {
+  font-weight: 700;
+  font-size: 0.75em;
+  letter-spacing: 0.04em;
+}
+
+.soroclear-warning-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+}
+
+.soroclear-loading,
+.soroclear-error {
+  font-size: 0.9rem;
+}
+
+.soroclear-error {
+  color: var(--soroclear-color-critical-fg);
+}
