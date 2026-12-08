@@ -25,6 +25,7 @@ const ALL_WARNING_CODES: Record<WarningCode, true> = {
   BURN_DETECTED: true,
   SELF_TRANSFER: true,
   STATE_EXPIRY_RISK: true,
+  SUSPICIOUS_TOKEN_SYMBOL: true,
 };
 
 describe("docs/WARNINGS.md stays in sync with WarningCode", () => {

@@ -56,14 +56,15 @@ export async function previewTransaction(
     networkPassphrase,
     options?.resolveToken,
   );
-  await resolveTokenMetadata(actions, tokenResolver);
+  const tokenWarnings: Warning[] = [];
+  await resolveTokenMetadata(actions, tokenResolver, tokenWarnings, 0);
 
   // 5. Analyse warnings (centralised in warnings.ts)
   const warnings = analyzeWarnings(
     actions,
     credentials,
     options,
-    decodingWarnings,
+    [...decodingWarnings, ...tokenWarnings],
   );
 
   // 6. Build the summary
@@ -83,18 +84,34 @@ export async function previewTransaction(
 
 /**
  * Resolve token metadata for all token-related actions and format amounts.
+ * Appends a SUSPICIOUS_TOKEN_SYMBOL warning to `warnings` for any action
+ * whose resolved symbol the TokenResolver had to sanitise.
  */
 async function resolveTokenMetadata(
   actions: Action[],
   resolver: TokenResolver,
+  warnings: Warning[],
+  baseIndex: number,
 ): Promise<void> {
-  for (const action of actions) {
+  for (let i = 0; i < actions.length; i++) {
+    const action = actions[i];
+    const actionIndex = baseIndex + i;
+
     if (action.type === "token_transfer" || action.type === "token_approval") {
       const meta = await resolver.resolve(action.contractId);
       if (meta) {
         action.assetCode = meta.assetCode;
         action.decimals = meta.decimals;
         action.amountHuman = formatAmount(action.amountRaw, meta.decimals);
+
+        if (resolver.isSuspicious(action.contractId)) {
+          warnings.push({
+            code: "SUSPICIOUS_TOKEN_SYMBOL",
+            message: `Token ${action.contractId} returned a symbol that needed sanitising; showing "${meta.assetCode}"`,
+            severity: "warn",
+            actionIndex,
+          });
+        }
       } else {
         // Could not resolve — use raw amount; warning emitted by analyzeWarnings
         action.amountHuman = action.amountRaw.toString();
@@ -110,7 +127,7 @@ async function resolveTokenMetadata(
 
     // Recurse into sub-actions of contract calls
     if (action.type === "contract_call" && action.subActions.length > 0) {
-      await resolveTokenMetadata(action.subActions, resolver);
+      await resolveTokenMetadata(action.subActions, resolver, warnings, actionIndex + 1);
     }
   }
 }

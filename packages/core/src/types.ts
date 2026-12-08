@@ -15,7 +15,8 @@ export type WarningCode =
   | "LARGE_TRANSFER"
   | "BURN_DETECTED"
   | "SELF_TRANSFER"
-  | "STATE_EXPIRY_RISK";
+  | "STATE_EXPIRY_RISK"
+  | "SUSPICIOUS_TOKEN_SYMBOL";
 
 export interface Warning {
   /** Machine-readable code for programmatic handling. */

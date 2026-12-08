@@ -11,6 +11,7 @@ vi.mock("./simulate.js", () => ({
 vi.mock("./tokens.js", () => {
   const MockTokenResolver = vi.fn();
   MockTokenResolver.prototype.resolve = vi.fn().mockResolvedValue(null);
+  MockTokenResolver.prototype.isSuspicious = vi.fn().mockReturnValue(false);
   return {
     TokenResolver: MockTokenResolver,
     detectNetwork: vi.fn().mockResolvedValue("Test SDF Network ; September 2015"),
@@ -353,5 +354,58 @@ describe("previewTransaction", () => {
     if (approval.type === "token_approval") {
       expect(approval.amountHuman).not.toBe("unlimited");
     }
+  });
+
+  it("emits SUSPICIOUS_TOKEN_SYMBOL when the token resolver flags a contract", async () => {
+    const transferEntry = makeAuthEntry(
+      makeContractFn(CONTRACT, "transfer", [
+        makeAddrVal(ALICE),
+        makeAddrVal(BOB),
+        makeI128Val(100n),
+      ]),
+    );
+
+    vi.mocked(simulate).mockResolvedValue(mockSimSuccess([transferEntry]));
+    vi.mocked(TokenResolver).prototype.resolve = vi
+      .fn()
+      .mockResolvedValue({ assetCode: "USDC", decimals: 7 }); // already-sanitised value
+    vi.mocked(TokenResolver).prototype.isSuspicious = vi.fn().mockReturnValue(true);
+
+    const result = await previewTransaction(
+      MOCK_TX_XDR,
+      "https://mock-rpc.example.com",
+      { networkPassphrase: "Test SDF Network ; September 2015" },
+    );
+
+    expect(result.ok).toBe(true);
+    const warning = result.warnings.find((w) => w.code === "SUSPICIOUS_TOKEN_SYMBOL");
+    expect(warning).toBeDefined();
+    expect(warning?.severity).toBe("warn");
+    expect(warning?.actionIndex).toBe(0);
+    expect(warning?.message).toContain(CONTRACT);
+  });
+
+  it("does not emit SUSPICIOUS_TOKEN_SYMBOL for a clean symbol", async () => {
+    const transferEntry = makeAuthEntry(
+      makeContractFn(CONTRACT, "transfer", [
+        makeAddrVal(ALICE),
+        makeAddrVal(BOB),
+        makeI128Val(100n),
+      ]),
+    );
+
+    vi.mocked(simulate).mockResolvedValue(mockSimSuccess([transferEntry]));
+    vi.mocked(TokenResolver).prototype.resolve = vi
+      .fn()
+      .mockResolvedValue({ assetCode: "USDC", decimals: 7 });
+    vi.mocked(TokenResolver).prototype.isSuspicious = vi.fn().mockReturnValue(false);
+
+    const result = await previewTransaction(
+      MOCK_TX_XDR,
+      "https://mock-rpc.example.com",
+      { networkPassphrase: "Test SDF Network ; September 2015" },
+    );
+
+    expect(result.warnings.some((w) => w.code === "SUSPICIOUS_TOKEN_SYMBOL")).toBe(false);
   });
 });

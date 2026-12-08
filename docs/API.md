@@ -36,10 +36,23 @@ function previewTransaction(
 | --- | --- | --- | --- |
 | `networkPassphrase` | `string` | auto-detected via `server.getNetwork()` against `rpcUrl` (falls back to `Networks.TESTNET` if that call fails) | The network passphrase used both to parse XDR input and to simulate. Set this explicitly to avoid the extra `getNetwork()` round-trip, or when previewing against a network the RPC endpoint itself can't identify. |
 | `signal` | `AbortSignal` | none | Aborts the simulation call if the signal fires before the RPC responds. `@soroclear/react`'s hook uses this to cancel a stale request when its inputs change or the component unmounts. |
-| `resolveToken` | `(contractId: string) => Promise<TokenMeta \| null>` | none (falls back to on-chain `symbol()`/`decimals()` queries) | Called once per distinct token contract in the transaction, before the on-chain fallback. Return `null` to fall through to the on-chain query; return a `TokenMeta` to skip it entirely. |
+| `resolveToken` | `(contractId: string) => Promise<TokenMeta \| null>` | none (falls back to on-chain `symbol()`/`decimals()` queries) | Called once per distinct token contract in the transaction, before the on-chain fallback. Return `null` to fall through to the on-chain query; return a `TokenMeta` to skip it entirely. The `assetCode` it returns is sanitised the same way the on-chain path's is — see below. |
 | `largeTransferThreshold` | `Record<string, string>` (asset code → human-readable decimal string) | none (falls back to a fixed raw-amount threshold of `10^12`) | Per-asset override for when `LARGE_TRANSFER` fires. See [docs/WARNINGS.md](WARNINGS.md#large_transfer). |
 | `currentLedger` | `number` | none (check is skipped entirely) | Enables the `APPROVAL_LONG_EXPIRY` check, which compares an approval's `expirationLedger` against `currentLedger + 1,000,000`. |
 | `trustedContracts` | `string[]` | `[]` | Contract IDs exempt from `STATE_EXPIRY_RISK`. See [docs/WARNINGS.md](WARNINGS.md#state_expiry_risk) for why that warning is a heuristic, not a real TTL check. |
+
+### Token symbol sanitisation
+
+A token contract's `symbol()` is attacker-controlled. Whichever source
+resolves it — the default on-chain `symbol()` query, or a caller's own
+`resolveToken` — SoroClear strips control characters, Unicode bidi
+override/isolate characters (e.g. a right-to-left override, U+202E),
+zero-width characters, and collapses whitespace, then caps the result to
+12 characters (Stellar's classic asset code length). `TokenTransfer.assetCode`
+and `TokenApproval.assetCode` are always this sanitised value, never the
+raw one. If sanitising changed anything, or the result is empty,
+SoroClear emits `SUSPICIOUS_TOKEN_SYMBOL` — see
+[docs/WARNINGS.md](WARNINGS.md#suspicious_token_symbol).
 
 ## `PreviewResult`
 

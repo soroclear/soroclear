@@ -194,6 +194,7 @@ including known false positives):
 | `BURN_DETECTED` | warn | A `burn` or `burn_from` call is present. |
 | `SELF_TRANSFER` | info | A transfer's `from` and `to` are the same address. |
 | `STATE_EXPIRY_RISK` | info | An action at depth ≥ 3 touches a contract not in `options.trustedContracts` (a heuristic — see limits below, not an actual ledger-entry TTL check). |
+| `SUSPICIOUS_TOKEN_SYMBOL` | warn | A token's resolved `symbol()` needed sanitising (control characters, Unicode bidi overrides, zero-width characters, excess whitespace, or over 12 characters) or sanitised to empty. SoroClear always shows the sanitised value. |
 
 ## How it works
 

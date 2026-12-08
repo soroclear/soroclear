@@ -17,7 +17,7 @@ recognised contract functions.
 | `simulate.ts` | Validates the input is a single-operation `invokeHostFunction` transaction and calls RPC `simulateTransaction`. Never throws — returns a `SimulationOutcome`. |
 | `walker.ts` | Walks the `SorobanAuthorizationEntry[]` tree from a simulation response into a flat-but-nested `Action[]`, decoding credentials and recursing into sub-invocations. Caps recursion at `MAX_DEPTH` (10). |
 | `classifier.ts` | Given one invocation, decides whether it looks like a SEP-41 `transfer`/`transfer_from`/`approve`/`burn`/`burn_from` call or a generic contract call, and builds the matching `Action`. |
-| `tokens.ts` | `TokenResolver`: resolves a token contract's `symbol()`/`decimals()`, either via a caller-supplied `resolveToken` or by querying the contract on-chain, with a per-call cache. Also `detectNetwork`. |
+| `tokens.ts` | `TokenResolver`: resolves a token contract's `symbol()`/`decimals()`, either via a caller-supplied `resolveToken` or by querying the contract on-chain, with a per-call cache. Also `sanitizeAssetSymbol()` (strips spoofing characters from a resolved symbol) and `detectNetwork`. |
 | `warnings.ts` | All risk-warning logic, centralised: `analyzeWarnings()` and the individual checks it calls. |
 | `preview.ts` | Orchestrates the above into `previewTransaction()`, the package's main entry point, and builds the human-readable `summary` string. |
 | `index.ts` | Public export surface — the only module other packages import from. |
@@ -103,11 +103,14 @@ changes).
 **Warnings centralised in `warnings.ts`.** Every `WarningCode` the walker or
 classifier could in principle notice is instead collected into one module,
 `analyzeWarnings()`, which receives the already-built action tree and the
-caller's `PreviewOptions` and decides what to flag. (Two exceptions,
-`UNKNOWN_INVOCATION` and `BURN_DETECTED`, are emitted directly from
-`classifier.ts` at classification time, and `DEEP_NESTING` from `walker.ts`
-at walk time, since those depend on information only available in the moment
-— see "How to add a warning code" below for which path a new code should
+caller's `PreviewOptions` and decides what to flag. (Four codes are
+exceptions, emitted outside `analyzeWarnings()` because they depend on
+information only available in the moment: `UNKNOWN_INVOCATION` and
+`BURN_DETECTED` from `classifier.ts` at classification time;
+`DEEP_NESTING` from `walker.ts` at walk time; and
+`SUSPICIOUS_TOKEN_SYMBOL` from `preview.ts`'s `resolveTokenMetadata()`,
+right after `tokens.ts` resolves and sanitises each token's symbol. See
+"How to add a warning code" below for which path a new code should
 take.) Keeping the cross-action checks (like `SELF_TRANSFER`,
 `MULTIPLE_SIGNERS`, `LARGE_TRANSFER`) in one place makes it possible to
 reason about every risk check SoroClear runs by reading one file.

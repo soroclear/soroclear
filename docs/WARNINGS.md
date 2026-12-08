@@ -201,6 +201,40 @@ reads this file and fails the build if any `WarningCode` is missing from it
 - **Affecting options:** `options.trustedContracts` (a list of contract IDs
   to exempt from this check).
 
+## `SUSPICIOUS_TOKEN_SYMBOL`
+
+- **Severity:** warn
+- **Fires when:** a token contract's resolved `symbol()` needed sanitising
+  — either because sanitisation changed the value (stripped control
+  characters, Unicode bidi override/isolate characters such as RTL
+  override U+202E, or zero-width characters; collapsed whitespace; or
+  truncated it past 12 characters), or because the sanitised value is
+  empty. Source: `tokens.ts`'s `sanitizeAssetSymbol()`, called from
+  `TokenResolver.resolve()`; the warning itself is pushed from
+  `preview.ts`'s `resolveTokenMetadata()`, which checks
+  `TokenResolver.isSuspicious()` after resolving each token action.
+- **Why it matters:** a token contract fully controls what its `symbol()`
+  returns. A malicious token can return a string crafted to visually spoof
+  a different, trusted asset code — for example by embedding a right-to-
+  left override character to reverse how the rest of the string renders,
+  or padding with zero-width characters that a careless string comparison
+  would ignore but a human reading it would not expect. SoroClear always
+  shows the **sanitised** value (`action.assetCode`), never the raw one, so
+  this warning is the signer's indication that what they're looking at was
+  cleaned up from something stranger.
+- **Known limits:** sanitisation handles the specific spoofing techniques
+  listed above (control characters, bidi formatting characters, zero-width
+  characters, excess whitespace, excess length). It does not attempt
+  confusable-character (homoglyph) detection — a symbol using Cyrillic or
+  Greek letters that merely *look* like Latin ones (e.g. a Cyrillic "Ѕ"
+  for Latin "S") passes through unflagged, since a determined attacker can
+  use real homoglyphs that need no sanitising at all. A 12-character cap
+  is a judgement call — SoroClear picked it to match the classic Stellar
+  asset code length, not a value defined by SEP-41 itself.
+- **Affecting options:** none. Sanitisation always runs, on both the
+  default on-chain resolution and the result of a caller-supplied
+  `resolveToken`.
+
 ## Summary of options that affect warnings
 
 | Option | Affects |
@@ -208,11 +242,12 @@ reads this file and fails the build if any `WarningCode` is missing from it
 | `currentLedger` | `APPROVAL_LONG_EXPIRY` (required for it to run at all) |
 | `trustedContracts` | `STATE_EXPIRY_RISK` (exempts listed contracts) |
 | `largeTransferThreshold` | `LARGE_TRANSFER` (per-asset threshold override) |
-| `resolveToken` | `UNKNOWN_TOKEN` (can prevent it by resolving metadata a default on-chain query would miss) |
+| `resolveToken` | `UNKNOWN_TOKEN` (can prevent it by resolving metadata a default on-chain query would miss); also passes through `SUSPICIOUS_TOKEN_SYMBOL` sanitisation like the default resolver |
 
 ## Coverage check
 
-All 11 members of the `WarningCode` union are documented above, and every
+All 12 members of the `WarningCode` union are documented above, and every
 one is emitted from at least one place in the source
-(`warnings.ts`, `classifier.ts`, or `walker.ts`) — none is declared but
-never emitted, and none is emitted but missing from the union.
+(`warnings.ts`, `classifier.ts`, `walker.ts`, or `tokens.ts`/`preview.ts`)
+— none is declared but never emitted, and none is emitted but missing
+from the union.

@@ -8,12 +8,65 @@ import {
 } from "@stellar/stellar-sdk";
 import type { TokenMeta, PreviewOptions } from "./types.js";
 
+// ---------------------------------------------------------------------------
+// Asset symbol sanitisation
+//
+// A token contract's symbol() is attacker-controlled: a malicious token can
+// return a string containing Unicode bidi overrides, zero-width characters,
+// or control characters to spoof a different asset code visually, or an
+// excessively long string to disrupt a UI that doesn't expect one. We
+// sanitise every resolved symbol — both the on-chain path and a caller's
+// own resolveToken — before it's shown to a signer.
+// ---------------------------------------------------------------------------
+
+/**
+ * Stellar classic asset codes are at most 12 alphanumeric characters (the
+ * longer of the two classic lengths, 4 or 12). SEP-41's symbol() isn't
+ * bound to that limit, but a legitimate asset code deployed on Stellar
+ * realistically fits it, so anything longer is already atypical — cap
+ * display length here rather than let a crafted long string stretch a UI.
+ */
+const MAX_SYMBOL_LENGTH = 12;
+
+const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F-\u009F]/g;
+/** Bidi override (U+202A-E) and isolate (U+2066-9) formatting characters. */
+const BIDI_OVERRIDE_ISOLATE_RE = /[‪-‮⁦-⁩]/g;
+/** Zero-width space/joiner/non-joiner and the zero-width no-break space (BOM). */
+const ZERO_WIDTH_RE = /[​-‍﻿]/g;
+const WHITESPACE_RE = /\s+/g;
+
+export interface SanitizedSymbol {
+  /** The sanitised value — use this, never the raw input, for display. */
+  value: string;
+  /** True if sanitisation altered the value, or it was empty either way. */
+  suspicious: boolean;
+}
+
+/** Strip dangerous/invisible characters from a token symbol and cap its length. */
+export function sanitizeAssetSymbol(raw: string): SanitizedSymbol {
+  let value = raw
+    .replace(CONTROL_CHARS_RE, "")
+    .replace(BIDI_OVERRIDE_ISOLATE_RE, "")
+    .replace(ZERO_WIDTH_RE, "")
+    .replace(WHITESPACE_RE, " ")
+    .trim();
+
+  const tooLong = value.length > MAX_SYMBOL_LENGTH;
+  if (tooLong) {
+    value = value.slice(0, MAX_SYMBOL_LENGTH);
+  }
+
+  const changed = value !== raw;
+  return { value, suspicious: changed || value.length === 0 };
+}
+
 /**
  * A token metadata resolver that caches results per contractId
  * within a single preview call.
  */
 export class TokenResolver {
   private cache = new Map<string, TokenMeta | null>();
+  private suspiciousContracts = new Set<string>();
   private rpcServer: stellarRpc.Server;
   private networkPassphrase: string;
   private userResolver?: PreviewOptions["resolveToken"];
@@ -31,6 +84,9 @@ export class TokenResolver {
   /**
    * Resolve token metadata for a contract.
    * Returns null if resolution fails (caller should emit UNKNOWN_TOKEN).
+   * The returned assetCode is always sanitised; check isSuspicious() for
+   * whether sanitisation changed anything (caller should emit
+   * SUSPICIOUS_TOKEN_SYMBOL).
    */
   async resolve(contractId: string): Promise<TokenMeta | null> {
     if (this.cache.has(contractId)) {
@@ -53,8 +109,21 @@ export class TokenResolver {
       result = await this.resolveOnChain(contractId);
     }
 
+    if (result) {
+      const sanitized = sanitizeAssetSymbol(result.assetCode);
+      if (sanitized.suspicious) {
+        this.suspiciousContracts.add(contractId);
+      }
+      result = { ...result, assetCode: sanitized.value };
+    }
+
     this.cache.set(contractId, result);
     return result;
+  }
+
+  /** True if the symbol resolved for this contract was sanitised (changed or empty). */
+  isSuspicious(contractId: string): boolean {
+    return this.suspiciousContracts.has(contractId);
   }
 
   /**
