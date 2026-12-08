@@ -97,6 +97,20 @@ SWAP_ID=$(stellar contract deploy \
   --network "$NETWORK")
 echo "  test-swap deployed: $SWAP_ID"
 
+# Fund the swap contract with some test-token balance so a swap() call that
+# sends token back to the user (out of the swap contract's own holdings) has
+# something to send instead of failing on an insufficient-balance assertion.
+echo "Funding test-swap with test-token..."
+stellar contract invoke \
+  --id "$TOKEN_ID" \
+  --source-account "$DEPLOYER_IDENTITY" \
+  --network "$NETWORK" \
+  --send=yes \
+  -- transfer \
+  --from "$DEPLOYER_PUBLIC" \
+  --to "$SWAP_ID" \
+  --amount "10000000000"
+
 # ---------------------------------------------------------------------------
 # Write output
 # ---------------------------------------------------------------------------

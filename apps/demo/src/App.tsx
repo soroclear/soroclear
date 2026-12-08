@@ -1,13 +1,48 @@
 import { useState } from "react";
 import { TransactionPreviewLoader } from "@soroclear/react";
 import { RPC_URL } from "./contracts.js";
+import {
+  buildBurnScenario,
+  buildSwapScenario,
+  buildTransferScenario,
+  buildUnlimitedApprovalScenario,
+} from "./scenarios.js";
+
+interface Scenario {
+  label: string;
+  build: () => Promise<string>;
+}
+
+const SCENARIOS: Scenario[] = [
+  { label: "Simple transfer", build: buildTransferScenario },
+  { label: "Unlimited approval", build: buildUnlimitedApprovalScenario },
+  { label: "Nested swap", build: buildSwapScenario },
+  { label: "Burn", build: buildBurnScenario },
+];
 
 export function App() {
   const [xdrInput, setXdrInput] = useState("");
   const [previewTx, setPreviewTx] = useState<string | undefined>(undefined);
+  const [loadingScenario, setLoadingScenario] = useState<string | undefined>(undefined);
+  const [scenarioError, setScenarioError] = useState<string | undefined>(undefined);
 
   const handlePreview = (): void => {
+    setScenarioError(undefined);
     setPreviewTx(xdrInput.trim() || undefined);
+  };
+
+  const handleScenario = async (scenario: Scenario): Promise<void> => {
+    setScenarioError(undefined);
+    setLoadingScenario(scenario.label);
+    try {
+      const xdr = await scenario.build();
+      setXdrInput(xdr);
+      setPreviewTx(xdr);
+    } catch (error) {
+      setScenarioError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setLoadingScenario(undefined);
+    }
   };
 
   return (
@@ -15,8 +50,30 @@ export function App() {
       <h1>SoroClear Demo</h1>
       <p>
         Paste the base64 XDR of a <strong>prepared-but-unsigned</strong> Soroban
-        transaction and preview what it would do.
+        transaction and preview what it would do, or try a sample scenario
+        built live against Stellar testnet contracts.
       </p>
+
+      <section aria-label="Sample scenarios" style={{ marginBottom: 16 }}>
+        <h2>Sample scenarios (testnet)</h2>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {SCENARIOS.map((scenario) => (
+            <button
+              key={scenario.label}
+              type="button"
+              onClick={() => handleScenario(scenario)}
+              disabled={loadingScenario !== undefined}
+            >
+              {loadingScenario === scenario.label ? "Building…" : scenario.label}
+            </button>
+          ))}
+        </div>
+        {scenarioError && (
+          <p role="alert" style={{ color: "#991b1b" }}>
+            Failed to build scenario: {scenarioError}
+          </p>
+        )}
+      </section>
 
       <section aria-label="XDR input" style={{ marginBottom: 16 }}>
         <label htmlFor="xdr-input">Transaction XDR (base64)</label>
