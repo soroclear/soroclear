@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Action, PreviewResult, Warning } from "@soroclear/core";
 
 export interface TransactionPreviewProps {
@@ -24,25 +24,41 @@ function shortenAddress(address: string): string {
 
 function AddressDisplay({ address }: { address: string }) {
   const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // navigator.clipboard is undefined in insecure contexts (plain HTTP,
+  // outside localhost) and in older browsers, so hide the button instead
+  // of throwing when it is clicked.
+  const hasClipboard = typeof navigator !== "undefined" && !!navigator.clipboard;
+
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current !== undefined) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleCopy = useCallback(() => {
     void navigator.clipboard.writeText(address).then(() => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      timeoutRef.current = setTimeout(() => setCopied(false), 1500);
     });
   }, [address]);
 
   return (
     <span className="soroclear-address" title={address}>
       <span className="soroclear-address-text">{shortenAddress(address)}</span>
-      <button
-        type="button"
-        className="soroclear-copy-button"
-        onClick={handleCopy}
-        aria-label={`Copy address ${address}`}
-      >
-        {copied ? "Copied" : "Copy"}
-      </button>
+      {hasClipboard && (
+        <button
+          type="button"
+          className="soroclear-copy-button"
+          onClick={handleCopy}
+          aria-label={`Copy address ${address}`}
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      )}
     </span>
   );
 }

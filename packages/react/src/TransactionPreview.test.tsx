@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { Action, PreviewResult, Warning } from "@soroclear/core";
 import { TransactionPreview } from "./TransactionPreview.js";
@@ -201,6 +201,36 @@ describe("TransactionPreview: addresses", () => {
     await user.keyboard("{Enter}");
 
     expect(writeText).toHaveBeenCalledWith("GAFROM1234567890");
+  });
+
+  it("hides the copy button when navigator.clipboard is unavailable (insecure context)", () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+
+    render(<TransactionPreview result={makeResult({ actions: [transferAction] })} />);
+    expect(screen.queryByRole("button", { name: /Copy address/ })).toBeNull();
+    // The address itself, including its full value, is still shown.
+    expect(screen.getAllByTitle("GAFROM1234567890")).toHaveLength(1);
+
+    if (original) Object.defineProperty(navigator, "clipboard", original);
+  });
+
+  it("clears the pending 'Copied' timeout on unmount", async () => {
+    const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+
+    const { unmount } = render(
+      <TransactionPreview result={makeResult({ actions: [transferAction] })} />,
+    );
+    const button = screen.getByRole("button", { name: "Copy address GAFROM1234567890" });
+    fireEvent.click(button);
+
+    await waitFor(() => expect(button.textContent).toBe("Copied"));
+
+    const callsBeforeUnmount = clearTimeoutSpy.mock.calls.length;
+    unmount();
+    expect(clearTimeoutSpy.mock.calls.length).toBeGreaterThan(callsBeforeUnmount);
   });
 });
 
