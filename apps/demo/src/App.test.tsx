@@ -116,6 +116,22 @@ describe("App", () => {
     expect(screen.getByRole("alert").textContent).toContain("RPC down");
   });
 
+  it("explains that a scenario failure may mean testnet contracts need redeploying", async () => {
+    vi.mocked(buildSwapScenario).mockRejectedValueOnce(new Error("RPC down"));
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Nested swap" }));
+
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByRole("alert").textContent).toContain(
+      "contracts/deploy-testnet.sh",
+    );
+    expect(screen.getByRole("alert").textContent).toContain(
+      "pasting your own XDR still works",
+    );
+  });
+
   it("links to the design doc's honest-limits section", () => {
     render(<App />);
     const link = screen.getByRole("link", { name: "docs/DESIGN.md" });

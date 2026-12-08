@@ -69,9 +69,14 @@ export function App() {
           ))}
         </div>
         {scenarioError && (
-          <p role="alert" style={{ color: "#991b1b" }}>
-            Failed to build scenario: {scenarioError}
-          </p>
+          <div role="alert" style={{ color: "#991b1b" }}>
+            <p>Failed to build scenario: {scenarioError}</p>
+            <p>
+              The sample scenarios use contracts deployed on Stellar testnet.
+              If testnet was reset they must be redeployed (see
+              contracts/deploy-testnet.sh); pasting your own XDR still works.
+            </p>
+          </div>
         )}
       </section>
 
