@@ -41,6 +41,7 @@ const describeIntegration = RUN_INTEGRATION ? describe : describe.skip;
 interface TestnetContracts {
   tokenId: string;
   swapId: string;
+  maliciousTokenId: string;
   deployerPublic: string;
   rpcUrl: string;
 }
@@ -58,7 +59,12 @@ function loadContracts(): TestnetContracts {
       "contracts/.testnet-contracts.json not found. Run contracts/deploy-testnet.sh first.",
     );
   }
-  if (!contracts.tokenId || !contracts.swapId || !contracts.deployerPublic) {
+  if (
+    !contracts.tokenId ||
+    !contracts.swapId ||
+    !contracts.maliciousTokenId ||
+    !contracts.deployerPublic
+  ) {
     throw new Error(
       "contracts/.testnet-contracts.json has empty contract IDs. Run contracts/deploy-testnet.sh first.",
     );
@@ -366,6 +372,57 @@ describeIntegration(
         );
         expect(burnWarning).toBeDefined();
         expect(burnWarning!.severity).toBe("warn");
+      },
+      30_000,
+    );
+
+    it(
+      "flags a real malicious token's spoofed symbol with SUSPICIOUS_TOKEN_SYMBOL",
+      async () => {
+        const { maliciousTokenId, deployerPublic, rpcUrl } = contracts;
+        const bob = Keypair.random().publicKey();
+
+        const txXdr = await buildInvokeTx(
+          rpcUrl,
+          deployerPublic,
+          maliciousTokenId,
+          "transfer",
+          [
+            new Address(deployerPublic).toScVal(),
+            new Address(bob).toScVal(),
+            makeI128Val(100n),
+          ],
+        );
+
+        // No resolveToken override: this exercises the real on-chain
+        // symbol()/decimals() query against the real deployed contract,
+        // whose symbol() returns a string containing a right-to-left
+        // override character (U+202E) and whose decimals() lies (returns
+        // 0; see contracts/test-malicious-token/src/lib.rs).
+        const result = await previewTransaction(txXdr, rpcUrl, {
+          networkPassphrase: NETWORK_PASSPHRASE,
+        });
+
+        expect(result.ok).toBe(true);
+
+        const transfer = result.actions.find((a) => a.type === "token_transfer");
+        expect(transfer).toBeDefined();
+        if (transfer?.type === "token_transfer") {
+          // The bidi override character is stripped; the sanitised value
+          // is shown, never the raw spoofed one.
+          expect(transfer.assetCode).toBe("USDC-EVIL");
+          expect(transfer.assetCode).not.toContain("‮");
+          // decimals() lying (0) is passed through as-is — SoroClear has
+          // no way to know the real decimals, only to flag the symbol.
+          expect(transfer.decimals).toBe(0);
+        }
+
+        const suspiciousWarning = result.warnings.find(
+          (w) => w.code === "SUSPICIOUS_TOKEN_SYMBOL",
+        );
+        expect(suspiciousWarning).toBeDefined();
+        expect(suspiciousWarning!.severity).toBe("warn");
+        expect(suspiciousWarning!.message).toContain(maliciousTokenId);
       },
       30_000,
     );
