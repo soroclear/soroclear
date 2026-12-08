@@ -165,8 +165,9 @@ to verify correctness — it doesn't run a Soroban VM locally.
 
 - Users should use trusted RPC providers or run their own nodes.
 - Wallets can cross-check by simulating against multiple independent RPCs.
-- The `PreviewOptions.rpcUrl` is explicit (not auto-detected) so the caller
-  always knows which node they're hitting.
+- The RPC endpoint (`rpcUrl`, a required parameter of `previewTransaction`,
+  not a `PreviewOptions` field) is always explicit, never auto-detected, so
+  the caller always knows which node they're hitting.
 - Future: Merkle proofs of simulation results could allow trustless verification,
   but this is not on the Stellar roadmap today.
 
