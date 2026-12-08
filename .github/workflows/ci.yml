@@ -38,6 +38,9 @@ jobs:
       - name: Test
         run: pnpm -r test
 
+      - name: Check relative doc links
+        run: node scripts/check-links.mjs
+
   integration-test:
     runs-on: ubuntu-latest
     if: vars.SOROCLEAR_INTEGRATION == '1'
