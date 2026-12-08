@@ -4,10 +4,27 @@ Human-readable Soroban transaction previews: simulate a prepared-but-unsigned
 transaction, decode its authorisation tree, and get back token transfers,
 approvals, contract calls and risk warnings.
 
-## Install
+## Use from a clone
+
+**Not published to npm.** Use it from a clone of the repository:
 
 ```sh
-npm install @soroclear/core
+git clone https://github.com/soroclear/soroclear.git
+cd soroclear
+pnpm install
+pnpm --filter @soroclear/core build
+```
+
+Then import it from another package in the same pnpm workspace with
+`"@soroclear/core": "workspace:*"` in that package's `dependencies`, or
+from an external project with `pnpm pack` (run inside `packages/core`) and
+install the resulting tarball by path:
+
+```sh
+cd packages/core && pnpm pack
+# creates soroclear-core-0.0.1.tgz in packages/core/
+cd /path/to/your/project
+npm install /path/to/soroclear/packages/core/soroclear-core-0.0.1.tgz
 ```
 
 Requires Node.js >= 20. Depends on `@stellar/stellar-sdk`.
