@@ -14,8 +14,12 @@ If you discover a security vulnerability in SoroClear, please report it
 responsibly:
 
 1. **Do NOT open a public GitHub issue.**
-2. Email **security@soroclear.dev** (or open a GitHub Security Advisory on this
-   repo) with:
+2. Use GitHub's private vulnerability reporting, enabled on this
+   repository: go to the
+   [Security tab](https://github.com/soroclear/soroclear/security) and
+   click **Report a vulnerability**, or go directly to
+   [github.com/soroclear/soroclear/security/advisories/new](https://github.com/soroclear/soroclear/security/advisories/new).
+   Include:
    - A description of the vulnerability.
    - Steps to reproduce.
    - The potential impact (e.g. "could cause a malicious transfer to be
