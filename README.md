@@ -1,104 +1,268 @@
 # SoroClear
 
-[![CI](https://github.com/soroclear/soroclear/actions/workflows/ci.yml/badge.svg)](https://github.com/soroclear/soroclear/actions/workflows/ci.yml)
+Human-readable previews of prepared-but-unsigned Soroban transactions: see
+token transfers, approvals, contract calls and risk warnings before you sign.
 
-**Human-readable Soroban transaction previews — see token transfers, approvals
-and risk warnings before you sign.**
+[![CI](https://github.com/soroclear/soroclear/actions/workflows/ci.yml/badge.svg)](https://github.com/soroclear/soroclear/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Live demo:** https://soroclear.github.io/soroclear/ (testnet only, read-only —
+nothing is ever signed or submitted).
+
+![SoroClear previewing an unlimited approval, with a critical warning shown in red](docs/images/demo-unlimited-approval.png)
+
+*An unlimited approval, decoded and flagged before it's signed.*
 
 ---
 
 ## The problem
 
-Soroban transactions are opaque blobs of XDR. When a dApp asks you to sign one,
-you're approving *something* — but you can't tell what. Maybe it's a 10 USDC
-transfer. Maybe it's an unlimited approval to drain your wallet. You have no way
-to know.
+Soroban transactions are opaque blobs of base64 XDR. When a dApp asks a wallet
+to sign one, the signer is approving *something*, but a raw XDR string gives
+no way to tell what. It could be a small transfer. It could be an unlimited
+approval that lets another address drain a token balance at any point in the
+future. Short of decoding the XDR by hand, there is no way to know before
+signing.
 
-## What SoroClear does
+## What it does
 
-One function call:
+SoroClear takes that XDR, simulates it against an RPC endpoint, decodes the
+full authorisation tree the simulation produces, and turns it into something
+readable. Here is the same unlimited-approval transaction as above, first as
+the input SoroClear receives, then as what it prints — both captured from a
+real run against Stellar testnet:
 
-```ts
-import { previewTransaction } from "@soroclear/core";
+**Before** — the XDR a wallet would otherwise show as-is:
 
-const preview = await previewTransaction(preparedTx, rpcUrl);
-// preview.summary  → "Transfer 100.00 USDC → GA…B4"
-// preview.actions  → [{ type: "token_transfer", from, to, amountHuman, ... }]
-// preview.warnings → [{ code: "LARGE_TRANSFER", severity: "warn", ... }]
+```
+AAAAAgAAAADwkEgHE8jJnPag4fquvYcnM6UwlEHE6mUcoXj9dDWU5gCaTpwAXZF1AAAADQAAAAEAAAAA
+AAAAAAAAAABrGD+6AAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABOEDxZ1poN/vz/SY/cS5d57r7tFj1D8ez
+b9jCQDUXvlEAAAAHYXBwcm92ZQAAAAAEAAAAEgAAAAAAAAAA8JBIBxPIyZz2oOH6rr2HJzOlMJRBxOpl
+... (truncated — 1200 characters of base64 in total)
 ```
 
-SoroClear takes a prepared-but-unsigned transaction, simulates it on the RPC,
-decodes the full authorisation tree, and returns:
+**After** — `node packages/cli/dist/index.js preview --no-color <xdr>`:
 
-- **Actions:** Token transfers, approvals, contract calls — decoded and labelled.
-- **Warnings:** Unlimited approvals, unknown tokens, deep nesting, burns, large
-  transfers, and more.
-- **Summary:** A one-line human-readable description.
-- **Raw data:** The full simulation response, for power users.
+```
+SoroClear preview
+Approve unlimited TEST for GDEU…EDBL
+
+Warnings:
+  [CRITICAL] UNLIMITED_APPROVAL: Unlimited approval granted to GDEUTEA2NCYRWKDKGSRIYSBVT2C4THVTUKNTPMHWWBDPLO4LN5NVEDBL on TEST
+```
+
+(Exit code `1`: the preview succeeded but at least one critical warning fired.)
 
 ## Install
 
-> ⚠️ Not yet published. Coming in Phase 1.
+**SoroClear is not published to npm.** Use it from a clone of this repository:
 
-```bash
-pnpm add @soroclear/core
+```sh
+git clone https://github.com/soroclear/soroclear.git
+cd soroclear
+pnpm install
+pnpm build
+```
+
+That builds `@soroclear/core`, `@soroclear/cli` and `@soroclear/react` into
+each package's `dist/`. From there:
+
+```sh
+# CLI
+node packages/cli/dist/index.js preview <xdr>
+
+# Core and React, from your own project, as workspace/local dependencies
+# — see "Quickstart" below.
 ```
 
 ## Quickstart
 
-> ⚠️ Implementation coming in Phase 1.
+### Core (TypeScript)
 
 ```ts
 import { previewTransaction } from "@soroclear/core";
 
 const preview = await previewTransaction(
-  "AAAAAgAAAAA...",              // prepared transaction XDR
+  preparedTxXdr, // base64 XDR string, or a stellar-sdk Transaction
   "https://soroban-testnet.stellar.org",
 );
 
 if (!preview.ok) {
-  console.error("Simulation failed:", preview.warnings);
+  console.error(preview.summary); // "Simulation failed: ..."
 } else {
-  console.log(preview.summary);
+  console.log(preview.summary); // "Transfer 250.0000000 TEST → GDLN…WSRA"
   for (const action of preview.actions) {
-    console.log(action);
+    console.log(action.type, action);
+  }
+  for (const warning of preview.warnings) {
+    console.log(warning.severity, warning.code, warning.message);
   }
 }
 ```
 
+### CLI
+
+```sh
+node packages/cli/dist/index.js preview AAAAAgAAAA...
+node packages/cli/dist/index.js preview --json --raw AAAAAgAAAA...
+cat tx.xdr | node packages/cli/dist/index.js preview -
+```
+
+Full flag reference: [packages/cli/README.md](packages/cli/README.md).
+
+### React
+
+```tsx
+import { TransactionPreviewLoader } from "@soroclear/react";
+import "@soroclear/react/styles.css"; // optional, themeable via CSS variables
+
+function Preview({ xdr }: { xdr: string | undefined }) {
+  return <TransactionPreviewLoader tx={xdr} rpcUrl="https://soroban-testnet.stellar.org" />;
+}
+```
+
+Or use the hook and component separately for custom loading/error states:
+[packages/react/README.md](packages/react/README.md).
+
+![SoroClear previewing a nested swap, showing the inner token transfer indented under the swap() call](docs/images/demo-swap.png)
+
+*A `swap()` call decoded into the token transfer it authorises underneath it
+— nested actions are shown indented under the call that contains them.*
+
+![SoroClear previewing a plain 100 TEST transfer, with no warnings](docs/images/demo-transfer.png)
+
+*A plain transfer with nothing to flag — the common case.*
+
+## Warnings
+
+Every warning SoroClear can emit, its severity, and what triggers it (exact
+conditions — see [docs/WARNINGS.md](docs/WARNINGS.md) for full detail
+including known false positives):
+
+| Code | Severity | Triggers when |
+| --- | --- | --- |
+| `UNLIMITED_APPROVAL` | critical | A token approval's amount is at or above i128 max (2^127 − 1). |
+| `SIMULATION_FAILED` | critical | `simulateTransaction` returned an error, or the input wasn't a single-operation Soroban invocation. |
+| `APPROVAL_LONG_EXPIRY` | warn | A token approval's `expirationLedger` is more than 1,000,000 ledgers past `options.currentLedger` (only checked when `currentLedger` is supplied). |
+| `UNKNOWN_TOKEN` | warn | A transfer or approval's token metadata (`symbol`/`decimals`) could not be resolved. |
+| `UNKNOWN_INVOCATION` | warn | A call named like a SEP-41 function has the wrong argument count/types, or a SEP-41 call unexpectedly has sub-invocations. |
+| `DEEP_NESTING` | warn | The invocation tree is more than 10 levels deep. |
+| `MULTIPLE_SIGNERS` | warn | More than one distinct address is required to authorise the transaction. |
+| `LARGE_TRANSFER` | warn | A transfer's raw amount exceeds 10^12 (or a configured per-asset `largeTransferThreshold`). |
+| `BURN_DETECTED` | warn | A `burn` or `burn_from` call is present. |
+| `SELF_TRANSFER` | info | A transfer's `from` and `to` are the same address. |
+| `STATE_EXPIRY_RISK` | info | An action at depth ≥ 3 touches a contract not in `options.trustedContracts` (a heuristic — see limits below, not an actual ledger-entry TTL check). |
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["preparedTx XDR"] --> B["simulate.ts\nsimulateTransaction via RPC"]
+  B -->|auth entries| C["walker.ts\nwalk the invocation tree"]
+  C --> D["classifier.ts\nclassify each call"]
+  D --> E["tokens.ts\nresolve symbol() / decimals()"]
+  E --> F["warnings.ts\nanalyse risk warnings"]
+  F --> G["PreviewResult\n{ ok, summary, actions, warnings, raw }"]
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module-by-module
+breakdown and design decisions, and [docs/API.md](docs/API.md) for the full
+type reference.
+
 ## Honest limits
 
-SoroClear is a **simulation-time preview**, not a security guarantee. It cannot:
+SoroClear is a **simulation-time preview**, not a security guarantee:
 
-1. **Detect state-dependent attacks.** A contract can behave differently at
-   execution time than at simulation time.
-2. **Verify token identity.** Any contract can claim to be "USDC" via its
-   `symbol()` function.
-3. **Read contract source.** We decode auth trees, not WASM bytecode.
-4. **Prevent TOCTOU attacks.** Ledger state can change between simulation and
-   signing.
-5. **Catch cross-transaction attacks.** Each transaction is previewed in
-   isolation.
+1. **TOCTOU gap.** Ledger state can change between simulation and actual
+   submission. The preview shows what *would* happen at simulation time, not
+   necessarily what *will* happen at signing time.
+2. **Name-based SEP-41 detection.** A contract can name a function `transfer`
+   and accept SEP-41-shaped arguments without being a token. SoroClear will
+   misclassify it.
+3. **No semantic analysis.** SoroClear does not read contract source or WASM.
+   It cannot detect re-entrancy, hidden state changes, or logic bombs inside a
+   contract call.
+4. **Decimal trust.** The `decimals()` value comes from the token contract
+   itself. A malicious token can lie about its decimals to make a large
+   transfer look small.
+5. **Sub-invocation completeness.** The decoded tree reflects what the RPC's
+   simulation produces. If the RPC is compromised or buggy, the tree may be
+   incomplete.
+6. **No cross-transaction analysis.** SoroClear previews one transaction at a
+   time.
+7. **Asset code resolution.** We query `symbol()` on-chain or via a supplied
+   resolver. A malicious token can return any symbol (e.g. "USDC") to confuse
+   the user; SoroClear does not verify canonical identity.
+8. **Implicit contract auth is invisible.** The auth tree only shows
+   invocations that require authorisation from an address. A contract
+   spending its own balance — for example, a swap contract sending the
+   counter-asset back to the user out of its own holdings — authorises
+   itself implicitly and never appears in the tree. SoroClear shows what the
+   signer authorises, not every balance change the transaction causes.
 
-See [docs/DESIGN.md](docs/DESIGN.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for the full
-analysis.
+Full analysis: [docs/DESIGN.md](docs/DESIGN.md) and
+[docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ## Packages
 
-| Package            | Description                          | Status       |
-| ------------------ | ------------------------------------ | ------------ |
-| `@soroclear/core`  | Core library — types and preview fn  | 🔨 Phase 0   |
-| `@soroclear/react` | React component for wallet UIs       | 📋 Planned   |
-| `@soroclear/cli`   | CLI tool for inspecting transactions | 📋 Planned   |
+| Package | Description | Status |
+| --- | --- | --- |
+| [`@soroclear/core`](packages/core) | Simulates and decodes a transaction into actions and warnings. | Implemented. Not published. |
+| [`@soroclear/cli`](packages/cli) | `soroclear preview` command-line tool. | Implemented. Not published. |
+| [`@soroclear/react`](packages/react) | React hook (`useTransactionPreview`) and components. | Implemented. Not published. |
+| [`apps/demo`](apps/demo) | Testnet demo app (the screenshots above). | Implemented. Deployed to GitHub Pages. |
 
-## Roadmap
+## Repo layout
 
-- [x] **Phase 0:** Design doc, threat model, type definitions, monorepo scaffold
-- [ ] **Phase 1:** Core `previewTransaction` implementation
-- [ ] **Phase 2:** React component + Freighter demo
-- [ ] **Phase 3:** CLI tool
-- [ ] **Phase 4:** Rust test contracts + integration tests
-- [ ] **Phase 5:** Publish to npm, documentation site
+```
+packages/
+  core/     # @soroclear/core — the decoding/preview library
+  cli/      # @soroclear/cli — the `soroclear` CLI
+  react/    # @soroclear/react — hook + components
+apps/
+  demo/     # Testnet demo app (Vite + React)
+contracts/  # Rust test contracts + testnet deploy script
+docs/       # Design, architecture, warnings, API and threat-model docs
+.github/    # CI workflows, issue/PR templates
+```
+
+## Development
+
+```sh
+pnpm install
+pnpm -r build       # build before typecheck/test — some tests import dist
+pnpm -r typecheck
+pnpm -r lint
+pnpm -r test        # unit tests; integration tests are skipped by default
+```
+
+Integration tests run against real Stellar testnet contracts and are gated
+behind an environment variable:
+
+```sh
+bash contracts/build.sh
+bash contracts/deploy-testnet.sh
+SOROCLEAR_INTEGRATION=1 pnpm --filter @soroclear/core test
+SOROCLEAR_INTEGRATION=1 pnpm --filter @soroclear/cli test
+```
+
+Full contributor guide, including the build-before-test ordering and the PR
+checklist: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Planned work
+
+Not implemented yet:
+
+- Cross-checking the simulation's events (e.g. SEP-41 transfer events)
+  against the decoded auth tree, to surface balance changes the signer
+  didn't directly authorise (see limit 8 above).
+- Record-mode simulation for transactions with unsigned address credentials.
+- A real TTL check for `STATE_EXPIRY_RISK` (it is currently a depth/trust
+  heuristic, not a ledger-entry TTL check).
+- A wallet integration demo (e.g. Freighter).
+- Publishing the packages to npm.
+- Code-splitting the demo bundle (the production build is a single ~790 KB
+  JS chunk today, mostly `@stellar/stellar-sdk`).
 
 ## Contributing
 
