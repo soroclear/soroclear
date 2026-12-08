@@ -29,7 +29,7 @@ What did SoroClear actually return? Include the full `PreviewResult` if possible
 
 ## Environment
 
-- SoroClear version:
+- SoroClear commit hash (not published to npm — a clone's `git rev-parse HEAD`):
 - Node.js version:
 - Stellar SDK version:
 - Network: Testnet / Mainnet / Futurenet
