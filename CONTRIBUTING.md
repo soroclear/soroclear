@@ -142,3 +142,8 @@ Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md).
 
 If you find a security vulnerability, **do not open a public issue.** See
 [SECURITY.md](SECURITY.md) for responsible disclosure instructions.
+
+## Code of conduct
+
+By participating in this project you agree to abide by its
+[Code of Conduct](CODE_OF_CONDUCT.md).
