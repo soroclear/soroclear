@@ -1,3 +1,2 @@
-// @soroclear/react — placeholder
-// React components will be built in a later phase.
-export {};
+export { useTransactionPreview } from "./useTransactionPreview.js";
+export type { PreviewStatus, UseTransactionPreviewResult } from "./useTransactionPreview.js";
