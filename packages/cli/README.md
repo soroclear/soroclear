@@ -6,11 +6,35 @@ approvals, contract calls and risk warnings before signing.
 
 Zero runtime dependencies beyond `@soroclear/core`.
 
-## Install
+## Use from a clone
+
+**Not published to npm.** Use it from a clone of the repository:
 
 ```sh
-npm install -g @soroclear/cli
+git clone https://github.com/soroclear/soroclear.git
+cd soroclear
+pnpm install
+pnpm --filter @soroclear/cli build
+node packages/cli/dist/index.js preview <xdr>
 ```
+
+To use the CLI as an installed binary outside the repo, pack both this
+package and `@soroclear/core` and install both tarballs **in the same
+`npm install` command**:
+
+```sh
+cd packages/core && pnpm pack && cd ../cli && pnpm pack
+cd /path/to/your/project
+npm install /path/to/soroclear/packages/core/soroclear-core-0.0.1.tgz \
+            /path/to/soroclear/packages/cli/soroclear-cli-0.0.1.tgz
+./node_modules/.bin/soroclear --version
+```
+
+Installing the CLI tarball by itself fails: its `package.json` depends on
+`@soroclear/core` by exact version, and since that version isn't published
+to npm either, npm tries to fetch it from the registry and 404s. Installing
+both tarballs together in one command avoids this, since npm resolves the
+dependency from the tarball you gave it directly rather than the registry.
 
 Requires Node.js >= 20.
 
