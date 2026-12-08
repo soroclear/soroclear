@@ -75,6 +75,48 @@ node packages/cli/dist/index.js preview <xdr>
 # — see "Quickstart" below.
 ```
 
+### Use it in your own project (outside this repo)
+
+Verified by packing each package with `pnpm pack` and installing the
+resulting tarball into a fresh project with plain `npm install`:
+
+```sh
+cd packages/core && pnpm pack   # -> soroclear-core-0.0.1.tgz
+cd ../cli && pnpm pack          # -> soroclear-cli-0.0.1.tgz
+cd ../react && pnpm pack        # -> soroclear-react-0.0.1.tgz
+```
+
+`@soroclear/core` installs and runs standalone — importing
+`previewTransaction` from the installed tarball and running it against a
+real testnet transaction worked with no changes needed:
+
+```sh
+npm install /path/to/soroclear/packages/core/soroclear-core-0.0.1.tgz
+```
+
+`@soroclear/cli` and `@soroclear/react` each depend on `@soroclear/core` by
+exact version in their packed `package.json` (`pnpm pack` resolves their
+`workspace:*` dependency to the real version automatically — that part
+works correctly). But since `@soroclear/core` isn't published to npm
+either, installing the CLI or React tarball **by itself** fails: npm tries
+to fetch `@soroclear/core@0.0.1` from the registry and gets a 404.
+Installing both tarballs together in the same command works, because npm
+then resolves the dependency from the tarball you gave it instead of the
+registry:
+
+```sh
+npm install /path/to/soroclear/packages/core/soroclear-core-0.0.1.tgz \
+            /path/to/soroclear/packages/cli/soroclear-cli-0.0.1.tgz
+./node_modules/.bin/soroclear --version    # worked: prints "soroclear 0.0.1"
+```
+
+The CLI's bin entry (`dist/index.js`) keeps its executable bit through
+`pnpm pack`, so no extra `chmod` step is needed. The same together-install
+approach was verified for `@soroclear/react` plus `react`/`react-dom`: all
+three named exports (`useTransactionPreview`, `TransactionPreview`,
+`TransactionPreviewLoader`) and the `@soroclear/react/styles.css` subpath
+export resolved correctly from the installed package.
+
 ## Quickstart
 
 ### Core (TypeScript)
