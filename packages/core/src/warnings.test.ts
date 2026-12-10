@@ -120,6 +120,34 @@ describe("analyzeWarnings", () => {
         false,
       );
     });
+
+    it("fires earlier when a custom smaller approvalLongExpiryLedgerDistance is set", () => {
+      const approval = makeApproval({
+        expirationLedger: 1_010_001,
+      });
+      const warnings = analyzeWarnings(
+        [approval],
+        [sourceAccountCred()],
+        { currentLedger: 1_000_000, approvalLongExpiryLedgerDistance: 10_000 },
+      );
+      const w = warnings.find((item) => item.code === "APPROVAL_LONG_EXPIRY");
+      expect(w).toBeDefined();
+      expect(w!.message).toContain("10000");
+    });
+
+    it("does NOT fire when a custom larger approvalLongExpiryLedgerDistance allows the expiry", () => {
+      const approval = makeApproval({
+        expirationLedger: 2_500_000,
+      });
+      const warnings = analyzeWarnings(
+        [approval],
+        [sourceAccountCred()],
+        { currentLedger: 1_000_000, approvalLongExpiryLedgerDistance: 2_000_000 },
+      );
+      expect(warnings.some((w) => w.code === "APPROVAL_LONG_EXPIRY")).toBe(
+        false,
+      );
+    });
   });
 
   // --- LARGE_TRANSFER ---

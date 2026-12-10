@@ -136,9 +136,14 @@ export interface PreviewOptions {
   largeTransferThreshold?: Record<string, string>;
   /**
    * Current ledger sequence number. When provided, enables the
-   * APPROVAL_LONG_EXPIRY check (expirationLedger > currentLedger + 1_000_000).
+   * APPROVAL_LONG_EXPIRY check (expirationLedger > currentLedger + approvalLongExpiryLedgerDistance).
    */
   currentLedger?: number;
+  /**
+   * Ledger distance beyond `currentLedger` at which APPROVAL_LONG_EXPIRY fires.
+   * Defaults to 1_000_000 ledgers (~58 days at ~5s/ledger).
+   */
+  approvalLongExpiryLedgerDistance?: number;
   /**
    * Contract addresses exempt from STATE_EXPIRY_RISK warnings.
    * Actions at depth >= 3 touching contracts not in this list emit a warning.
