@@ -53,6 +53,10 @@ function formatActionLine(action: Action): string {
       const asset = action.assetCode ?? action.contractId;
       return `${indent}Approve ${action.amountHuman} ${asset} for ${action.spender}`;
     }
+    case "token_burn": {
+      const asset = action.assetCode ?? action.contractId;
+      return `${indent}Burn ${action.amountHuman} ${asset} from ${action.from}`;
+    }
     case "contract_call":
       return `${indent}Call ${action.function}() on ${action.contractId}`;
     case "unknown":

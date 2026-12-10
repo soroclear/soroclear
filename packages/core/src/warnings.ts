@@ -75,7 +75,9 @@ function walkActions(
 
     // --- UNKNOWN_TOKEN ---
     if (
-      (action.type === "token_transfer" || action.type === "token_approval") &&
+      (action.type === "token_transfer" ||
+        action.type === "token_approval" ||
+        action.type === "token_burn") &&
       action.assetCode === null
     ) {
       warnings.push({
@@ -186,6 +188,7 @@ function checkStateExpiryRisk(
   if (
     action.type === "token_transfer" ||
     action.type === "token_approval" ||
+    action.type === "token_burn" ||
     action.type === "contract_call"
   ) {
     contractId = action.contractId;

@@ -97,7 +97,7 @@ async function resolveTokenMetadata(
     const action = actions[i];
     const actionIndex = baseIndex + i;
 
-    if (action.type === "token_transfer" || action.type === "token_approval") {
+    if (action.type === "token_transfer" || action.type === "token_approval" || action.type === "token_burn") {
       const meta = await resolver.resolve(action.contractId);
       if (meta) {
         action.assetCode = meta.assetCode;
@@ -157,6 +157,12 @@ function buildSummary(actions: Action[], warnings: Warning[]): string {
         const asset = action.assetCode ?? shortenAddress(action.contractId);
         const spender = shortenAddress(action.spender);
         parts.push(`Approve ${action.amountHuman} ${asset} for ${spender}`);
+        break;
+      }
+      case "token_burn": {
+        const asset = action.assetCode ?? shortenAddress(action.contractId);
+        const from = shortenAddress(action.from);
+        parts.push(`Burn ${action.amountHuman} ${asset} from ${from}`);
         break;
       }
       case "contract_call": {

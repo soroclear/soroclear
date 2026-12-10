@@ -91,6 +91,15 @@ function ActionNode({ action }: { action: Action }) {
         </li>
       );
     }
+    case "token_burn": {
+      const asset = action.assetCode ?? action.contractId;
+      return (
+        <li className="soroclear-action soroclear-action-burn">
+          Burn {action.amountHuman} {asset} from{" "}
+          <AddressDisplay address={action.from} />
+        </li>
+      );
+    }
     case "contract_call":
       return (
         <li className="soroclear-action soroclear-action-call">

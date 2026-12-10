@@ -103,9 +103,30 @@ export interface UnknownAction {
   depth: number;
 }
 
+export interface TokenBurn {
+  type: "token_burn";
+  /** SEP-41 function that was called. */
+  function: "burn" | "burn_from";
+  /** The contract address of the token. */
+  contractId: string;
+  /** Asset code if resolvable (e.g. "USDC"), otherwise null. */
+  assetCode: string | null;
+  /** Address whose balance is burned. */
+  from: string;
+  /** Raw i128 amount as a bigint. */
+  amountRaw: bigint;
+  /** Human-readable amount after applying decimals, e.g. "500.00". */
+  amountHuman: string;
+  /** Number of decimals used to format amountHuman. */
+  decimals: number;
+  /** Depth in the invocation tree (0 = top-level). */
+  depth: number;
+}
+
 export type Action =
   | TokenTransfer
   | TokenApproval
+  | TokenBurn
   | ContractCall
   | UnknownAction;
 
