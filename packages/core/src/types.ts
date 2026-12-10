@@ -41,6 +41,10 @@ export interface TokenTransfer {
   contractId: string;
   /** Asset code if resolvable (e.g. "USDC"), otherwise null. */
   assetCode: string | null;
+  /** True if this token is a built-in Stellar Asset Contract (SAC). */
+  isStellarAssetContract?: boolean;
+  /** Classic Stellar issuer account (G...) when this is a non-native SAC. */
+  issuer?: string;
   /** Address of the sender / source of funds. */
   from: string;
   /** Address of the recipient. */
@@ -63,6 +67,10 @@ export interface TokenApproval {
   contractId: string;
   /** Asset code if resolvable, otherwise null. */
   assetCode: string | null;
+  /** True if this token is a built-in Stellar Asset Contract (SAC). */
+  isStellarAssetContract?: boolean;
+  /** Classic Stellar issuer account (G...) when this is a non-native SAC. */
+  issuer?: string;
   /** Address granting the approval. */
   from: string;
   /** Address being approved to spend. */
@@ -116,6 +124,10 @@ export type Action =
 export interface TokenMeta {
   assetCode: string;
   decimals: number;
+  /** True if this contract is a built-in Stellar Asset Contract (SAC). */
+  isStellarAssetContract?: boolean;
+  /** Classic Stellar issuer account (G...) when this is a non-native SAC. */
+  issuer?: string;
 }
 
 // ---------------------------------------------------------------------------

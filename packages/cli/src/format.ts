@@ -42,15 +42,22 @@ function severityColor(severity: Warning["severity"]): string {
 // Action tree formatting
 // ---------------------------------------------------------------------------
 
+function formatAssetLabel(action: { assetCode: string | null; contractId: string; issuer?: string }): string {
+  if (action.assetCode && action.issuer) {
+    return `${action.assetCode}:${action.issuer}`;
+  }
+  return action.assetCode ?? action.contractId;
+}
+
 function formatActionLine(action: Action): string {
   const indent = "  ".repeat(action.depth);
   switch (action.type) {
     case "token_transfer": {
-      const asset = action.assetCode ?? action.contractId;
+      const asset = formatAssetLabel(action);
       return `${indent}Transfer ${action.amountHuman} ${asset}  ${action.from} -> ${action.to}`;
     }
     case "token_approval": {
-      const asset = action.assetCode ?? action.contractId;
+      const asset = formatAssetLabel(action);
       return `${indent}Approve ${action.amountHuman} ${asset} for ${action.spender}`;
     }
     case "contract_call":
@@ -105,8 +112,14 @@ export function formatHuman(result: PreviewResult, opts: { color: boolean }): st
   // differs), so skip it. A single action WITH sub-actions (e.g. a swap)
   // still gets an Actions section, since the tree shows nesting the
   // summary does not.
+  const hasIssuerDetail =
+    result.actions.length === 1 &&
+    (result.actions[0].type === "token_transfer" ||
+      result.actions[0].type === "token_approval") &&
+    Boolean(result.actions[0].issuer);
+
   const summaryAlreadyCoversActions =
-    result.actions.length === 1 && treeLines.length === 1;
+    result.actions.length === 1 && treeLines.length === 1 && !hasIssuerDetail;
 
   if (treeLines.length > 0 && !summaryAlreadyCoversActions) {
     lines.push("");

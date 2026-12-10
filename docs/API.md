@@ -43,7 +43,18 @@ function previewTransaction(
 
 ### Token symbol sanitisation
 
-A token contract's `symbol()` is attacker-controlled. Whichever source
+Before calling `symbol()`/`decimals()`, SoroClear checks the contract's
+persistent instance ledger entry via `getLedgerEntries`. If the contract
+is a built-in **Stellar Asset Contract (SAC)** (`ContractExecutableStellarAsset`),
+`TokenMeta`, `TokenTransfer`, and `TokenApproval` are populated with
+`isStellarAssetContract: true`, the canonical classic `assetCode` (`"XLM"`
+for native, or the classic `AssetInfo.asset_code`), and `issuer` (for
+non-native classic assets) sourced directly from ledger state. Because
+SAC asset codes are protocol-enforced rather than contract-controlled,
+ledger-verified SACs bypass symbol sanitisation.
+
+For custom (non-SAC) token contracts and caller-supplied `resolveToken`
+results, a token's `symbol()` is attacker-controlled. Whichever source
 resolves it — the default on-chain `symbol()` query, or a caller's own
 `resolveToken` — SoroClear strips control characters, Unicode bidi
 override/isolate characters (e.g. a right-to-left override, U+202E),

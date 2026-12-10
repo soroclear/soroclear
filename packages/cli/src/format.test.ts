@@ -351,3 +351,74 @@ describe("formatHelp", () => {
     expect(text).toContain("Exit codes:");
   });
 });
+
+
+describe("SAC issuer formatting", () => {
+  const ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+
+  it("includes assetCode:issuer in formatActionTree for SAC transfers and approvals", () => {
+    const lines = formatActionTree([
+      {
+        type: "token_transfer",
+        function: "transfer",
+        contractId: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        assetCode: "USDC",
+        isStellarAssetContract: true,
+        issuer: ISSUER,
+        from: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        to: "GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+        amountRaw: 100_0000000n,
+        amountHuman: "100.0000000",
+        decimals: 7,
+        depth: 0,
+      },
+      {
+        type: "token_approval",
+        function: "approve",
+        contractId: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+        assetCode: "USDC",
+        isStellarAssetContract: true,
+        issuer: ISSUER,
+        from: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        spender: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+        amountRaw: 50_0000000n,
+        amountHuman: "50.0000000",
+        decimals: 7,
+        expirationLedger: 123456,
+        depth: 0,
+      },
+    ]);
+    expect(lines[0]).toContain(`USDC:${ISSUER}`);
+    expect(lines[1]).toContain(`USDC:${ISSUER}`);
+  });
+
+  it("shows the Actions section with issuer in formatHuman even for a single SAC transfer", () => {
+    const output = formatHuman(
+      {
+        ok: true,
+        summary: "Transfer 100.0000000 USDC → GBBB…BBBB",
+        actions: [
+          {
+            type: "token_transfer",
+            function: "transfer",
+            contractId: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+            assetCode: "USDC",
+            isStellarAssetContract: true,
+            issuer: ISSUER,
+            from: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+            to: "GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+            amountRaw: 100_0000000n,
+            amountHuman: "100.0000000",
+            decimals: 7,
+            depth: 0,
+          },
+        ],
+        warnings: [],
+        raw: { simulationResponse: {} as never, transactionXdr: "AAAA" },
+      },
+      { color: false },
+    );
+    expect(output).toContain("Actions:");
+    expect(output).toContain(`USDC:${ISSUER}`);
+  });
+});

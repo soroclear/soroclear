@@ -272,3 +272,41 @@ describe("TransactionPreview: warnings", () => {
     expect(screen.getByText(/Token burn detected/)).toBeTruthy();
   });
 });
+
+
+describe("TransactionPreview SAC issuer display", () => {
+  const ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+
+  it("renders the classic issuer address for SAC token transfers", () => {
+    const { container } = render(
+      <TransactionPreview
+        result={{
+          ok: true,
+          summary: "Transfer 100.00 USDC → GBBB…BBBB",
+          actions: [
+            {
+              type: "token_transfer",
+              function: "transfer",
+              contractId: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+              assetCode: "USDC",
+              isStellarAssetContract: true,
+              issuer: ISSUER,
+              from: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+              to: "GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+              amountRaw: 100_0000000n,
+              amountHuman: "100.00",
+              decimals: 7,
+              depth: 0,
+            },
+          ],
+          warnings: [],
+          raw: { simulationResponse: {} as never, transactionXdr: "AAAA" },
+        }}
+      />,
+    );
+    const issuerSpan = container.querySelector(".soroclear-issuer");
+    expect(issuerSpan).not.toBeNull();
+    expect(issuerSpan?.textContent).toContain("issuer");
+    expect(issuerSpan?.querySelector(`[title="${ISSUER}"]`)).not.toBeNull();
+  });
+});
