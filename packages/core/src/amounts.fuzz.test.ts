@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
+import fc from "fast-check";
 import { xdr } from "@stellar/stellar-sdk";
 import { decodeI128, formatAmount } from "./amounts.js";
 
 // ---------------------------------------------------------------------------
-// Seeded PRNG (mulberry32) — deterministic, no new dependency.
+// Seeded PRNG (mulberry32) — retained for deterministic reproducibility
+// alongside fast-check property-based tests (with shrinking).
 // ---------------------------------------------------------------------------
 
 function mulberry32(seed: number): () => number {
@@ -99,6 +101,9 @@ const RANDOM_VALUES: bigint[] = (() => {
 
 const ALL_VALUES = [...EDGE_VALUES, ...RANDOM_VALUES];
 
+const arbI128 = fc.bigInt({ min: I128_MIN, max: I128_MAX });
+const arbDecimals = fc.integer({ min: 0, max: 18 });
+
 describe("decodeI128: encode/decode round trip", () => {
   it.each(EDGE_VALUES.map((v) => [v.toString(), v] as const))(
     "round-trips edge value %s",
@@ -113,6 +118,18 @@ describe("decodeI128: encode/decode round trip", () => {
       expect(value).toBeLessThanOrEqual(I128_MAX);
       expect(decodeI128(encodeI128(value))).toBe(value);
     }
+  });
+
+  it("property: decodeI128(encodeI128(x)) === x for arbitrary i128 values", () => {
+    fc.assert(
+      fc.property(arbI128, (value) => {
+        expect(decodeI128(encodeI128(value))).toBe(value);
+      }),
+      {
+        numRuns: 250,
+        examples: EDGE_VALUES.map((v) => [v] as [bigint]),
+      },
+    );
   });
 });
 
@@ -139,5 +156,30 @@ describe("formatAmount: round-trip invariant", () => {
         expect(fracStr).toHaveLength(decimals);
       }
     }
+  });
+
+  it("property: parseFormatted(formatAmount(x, d), d) === x and exact fractional length", () => {
+    const edgeExamples: [bigint, number][] = EDGE_VALUES.flatMap((v) => [
+      [v, 0],
+      [v, 7],
+      [v, 18],
+    ]);
+    fc.assert(
+      fc.property(arbI128, arbDecimals, (value, decimals) => {
+        const formatted = formatAmount(value, decimals);
+        expect(parseFormatted(formatted, decimals)).toBe(value);
+        if (decimals > 0) {
+          const unsigned = formatted.startsWith("-") ? formatted.slice(1) : formatted;
+          const fracStr = unsigned.slice(unsigned.indexOf(".") + 1);
+          expect(fracStr).toHaveLength(decimals);
+        } else {
+          expect(formatted).not.toContain(".");
+        }
+      }),
+      {
+        numRuns: 300,
+        examples: edgeExamples,
+      },
+    );
   });
 });
