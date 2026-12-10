@@ -194,6 +194,10 @@ interface PreviewOptions {
 interface TokenMeta {
   assetCode: string;
   decimals: number;
+  /** True if this contract is a built-in Stellar Asset Contract (SAC). */
+  isStellarAssetContract?: boolean;
+  /** Classic Stellar issuer account (G...) when this is a non-native SAC. */
+  issuer?: string;
 }
 ```
 
@@ -368,3 +372,9 @@ SoroClear is a **simulation-time preview**. It has fundamental limits:
    cross-checking the simulation's events (e.g. SEP-41 transfer events) against
    the decoded auth tree to surface balance changes the signer didn't directly
    authorise.
+
+## Stellar Asset Contract (SAC) Detection
+
+Before simulating `symbol()` and `decimals()` on a token contract, `TokenResolver` queries the contract's persistent `scvLedgerKeyContractInstance` ledger entry via `getLedgerEntries`. If the instance's `executable` is `ContractExecutableStellarAsset`, the contract is a built-in Stellar Asset Contract wrapping a classic Stellar asset. `TokenResolver` reads the canonical `AssetInfo` (`Native` → `XLM`, or `AlphaNum4`/`AlphaNum12` → `asset_code` + Ed25519 `issuer`) and `METADATA.decimal` directly from the ledger entry and returns `isStellarAssetContract: true` (plus `issuer` for non-native assets).
+
+Because ledger-verified SAC metadata is enforced by the Stellar protocol rather than returned by untrusted contract code, confirmed SACs bypass `sanitizeAssetSymbol()` and do not emit `SUSPICIOUS_TOKEN_SYMBOL`. Custom Wasm token contracts (`ContractExecutableWasm`) fall back to `symbol()`/`decimals()` simulation with `isStellarAssetContract: false` and continue to undergo full symbol sanitisation.

@@ -219,3 +219,9 @@ The following are real risks but are outside SoroClear's responsibility:
   traffic are infrastructure problems.
 - **Regulatory compliance:** SoroClear does not evaluate whether a transaction
   violates any laws.
+
+## Stellar Asset Contract (SAC) Identity Verification
+
+Custom SEP-41 contracts can return arbitrary strings from `symbol()` to impersonate well-known assets. While `SUSPICIOUS_TOKEN_SYMBOL` defends against visual spoofing via control, bidi, zero-width, and over-long characters, a custom contract can still return a clean ASCII `"USDC"`.
+
+To give signers a stronger identity signal, `TokenResolver` inspects each token's persistent contract-instance ledger entry via `getLedgerEntries`. When the ledger entry's executable type is `ContractExecutableStellarAsset`, SoroClear extracts the protocol-canonical classic asset code and issuer account (`G...`) from `AssetInfo` storage rather than trusting a contract `symbol()` call, sets `isStellarAssetContract: true` and `issuer`, and surfaces the issuer in both the CLI (`CODE:ISSUER`) and `@soroclear/react` (`(issuer G…)`). Evaluating whether a given issuer is trustworthy remains the responsibility of the wallet or signer; SoroClear reports the canonical issuer without maintaining a hardcoded allowlist.

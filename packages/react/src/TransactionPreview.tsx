@@ -69,8 +69,14 @@ function ActionNode({ action }: { action: Action }) {
       const asset = action.assetCode ?? action.contractId;
       return (
         <li className="soroclear-action soroclear-action-transfer">
-          Transfer {action.amountHuman} {asset} from{" "}
-          <AddressDisplay address={action.from} /> to{" "}
+          Transfer {action.amountHuman} {asset}
+          {action.issuer && (
+            <span className="soroclear-issuer">
+              {" "}
+              (issuer <AddressDisplay address={action.issuer} />)
+            </span>
+          )}{" "}
+          from <AddressDisplay address={action.from} /> to{" "}
           <AddressDisplay address={action.to} />
         </li>
       );
@@ -86,8 +92,14 @@ function ActionNode({ action }: { action: Action }) {
               : "soroclear-action soroclear-action-approval"
           }
         >
-          Approve {action.amountHuman} {asset} for{" "}
-          <AddressDisplay address={action.spender} />
+          Approve {action.amountHuman} {asset}
+          {action.issuer && (
+            <span className="soroclear-issuer">
+              {" "}
+              (issuer <AddressDisplay address={action.issuer} />)
+            </span>
+          )}{" "}
+          for <AddressDisplay address={action.spender} />
         </li>
       );
     }

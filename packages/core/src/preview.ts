@@ -102,6 +102,12 @@ async function resolveTokenMetadata(
       if (meta) {
         action.assetCode = meta.assetCode;
         action.decimals = meta.decimals;
+        if (meta.isStellarAssetContract !== undefined) {
+          action.isStellarAssetContract = meta.isStellarAssetContract;
+        }
+        if (meta.issuer !== undefined) {
+          action.issuer = meta.issuer;
+        }
         action.amountHuman = formatAmount(action.amountRaw, meta.decimals);
 
         if (resolver.isSuspicious(action.contractId)) {
