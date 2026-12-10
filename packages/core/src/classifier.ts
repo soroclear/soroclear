@@ -3,6 +3,7 @@ import type {
   Action,
   TokenTransfer,
   TokenApproval,
+  TokenBurn,
   ContractCall,
   Warning,
 } from "./types.js";
@@ -231,22 +232,72 @@ function classifyApprove(
 }
 
 /**
- * Classify a burn or burn_from call → ContractCall + BURN_DETECTED warning.
+ * Classify a `burn(from, amount)` or `burn_from(spender, from, amount)` call
+ * into a dedicated TokenBurn action with decoded amount, plus BURN_DETECTED warning.
  */
 function classifyBurn(
   contractId: string,
-  functionName: string,
+  functionName: "burn" | "burn_from",
   args: xdr.ScVal[],
   depth: number,
   ctx: ClassifyContext,
-): ContractCall {
+): TokenBurn | ContractCall {
   ctx.warnings.push({
     code: "BURN_DETECTED",
     message: `Token burn detected: ${functionName}() on ${contractId}`,
     severity: "warn",
     actionIndex: ctx.actionIndex,
   });
-  return makeContractCall(contractId, functionName, args, depth);
+
+  if (functionName === "burn") {
+    if (args.length !== 2 || !isAddressScVal(args[0]) || !isI128ScVal(args[1])) {
+      ctx.warnings.push({
+        code: "UNKNOWN_INVOCATION",
+        message: `Function 'burn' has SEP-41 name but unexpected arguments (count=${args.length})`,
+        severity: "warn",
+        actionIndex: ctx.actionIndex,
+      });
+      return makeContractCall(contractId, functionName, args, depth);
+    }
+    return {
+      type: "token_burn",
+      function: "burn",
+      contractId,
+      assetCode: null,
+      from: extractAddress(args[0])!,
+      amountRaw: decodeI128(args[1]),
+      amountHuman: "",
+      decimals: 0,
+      depth,
+    };
+  }
+
+  // burn_from(spender, from, amount)
+  if (
+    args.length !== 3 ||
+    !isAddressScVal(args[0]) ||
+    !isAddressScVal(args[1]) ||
+    !isI128ScVal(args[2])
+  ) {
+    ctx.warnings.push({
+      code: "UNKNOWN_INVOCATION",
+      message: `Function 'burn_from' has SEP-41 name but unexpected arguments (count=${args.length})`,
+      severity: "warn",
+      actionIndex: ctx.actionIndex,
+    });
+    return makeContractCall(contractId, functionName, args, depth);
+  }
+  return {
+    type: "token_burn",
+    function: "burn_from",
+    contractId,
+    assetCode: null,
+    from: extractAddress(args[1])!,
+    amountRaw: decodeI128(args[2]),
+    amountHuman: "",
+    decimals: 0,
+    depth,
+  };
 }
 
 /**

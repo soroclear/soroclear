@@ -135,6 +135,25 @@ describe("formatActionTree", () => {
     expect(line).not.toMatch(/\d{10,}/);
   });
 
+  it("formats a token_burn with amount, asset and from address", () => {
+    const burnAction: Action = {
+      type: "token_burn",
+      function: "burn",
+      contractId: "CTOKEN",
+      assetCode: "USDC",
+      from: "GFROM",
+      amountRaw: 500_0000000n,
+      amountHuman: "500.0000000",
+      decimals: 7,
+      depth: 0,
+    };
+    const [line] = formatActionTree([burnAction]);
+    expect(line).toContain("Burn");
+    expect(line).toContain("500.0000000");
+    expect(line).toContain("USDC");
+    expect(line).toContain("GFROM");
+  });
+
   it("formats a contract_call with function and contract id", () => {
     const [line] = formatActionTree([contractCall([])]);
     expect(line).toContain("swap()");

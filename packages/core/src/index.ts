@@ -4,6 +4,7 @@ export type {
   PreviewOptions,
   PreviewResult,
   TokenApproval,
+  TokenBurn,
   TokenMeta,
   TokenTransfer,
   UnknownAction,

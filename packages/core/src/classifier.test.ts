@@ -158,31 +158,53 @@ describe("classifyCall", () => {
   });
 
   describe("burn / burn_from", () => {
-    it("classifies burn as ContractCall with BURN_DETECTED warning", () => {
+    it("classifies valid burn as TokenBurn with decoded amount and BURN_DETECTED warning", () => {
       const ctx = freshCtx();
       const args = [makeAddrVal(ALICE), makeI128Val(100n)];
       const action = classifyCall(CONTRACT_ID, "burn", args, 0, ctx);
 
-      expect(action.type).toBe("contract_call");
-      if (action.type === "contract_call") {
+      expect(action.type).toBe("token_burn");
+      if (action.type === "token_burn") {
         expect(action.function).toBe("burn");
+        expect(action.from).toBe(ALICE);
+        expect(action.amountRaw).toBe(100n);
+        expect(action.contractId).toBe(CONTRACT_ID);
+        expect(action.depth).toBe(0);
       }
       expect(ctx.warnings).toHaveLength(1);
       expect(ctx.warnings[0].code).toBe("BURN_DETECTED");
     });
 
-    it("classifies burn_from as ContractCall with BURN_DETECTED warning", () => {
+    it("classifies valid burn_from as TokenBurn with decoded from/amount and BURN_DETECTED warning", () => {
       const ctx = freshCtx();
       const args = [
-        makeAddrVal(CAROL),
-        makeAddrVal(ALICE),
-        makeI128Val(100n),
+        makeAddrVal(CAROL), // spender
+        makeAddrVal(ALICE), // from
+        makeI128Val(500n),
       ];
-      const action = classifyCall(CONTRACT_ID, "burn_from", args, 0, ctx);
+      const action = classifyCall(CONTRACT_ID, "burn_from", args, 1, ctx);
 
-      expect(action.type).toBe("contract_call");
+      expect(action.type).toBe("token_burn");
+      if (action.type === "token_burn") {
+        expect(action.function).toBe("burn_from");
+        expect(action.from).toBe(ALICE);
+        expect(action.amountRaw).toBe(500n);
+        expect(action.depth).toBe(1);
+      }
       expect(ctx.warnings).toHaveLength(1);
       expect(ctx.warnings[0].code).toBe("BURN_DETECTED");
+    });
+
+    it("falls back to ContractCall on malformed burn args while keeping BURN_DETECTED", () => {
+      const ctx = freshCtx();
+      const args = [makeAddrVal(ALICE)];
+      const action = classifyCall(CONTRACT_ID, "burn", args, 0, ctx);
+
+      expect(action.type).toBe("contract_call");
+      expect(ctx.warnings.map((w) => w.code)).toEqual([
+        "BURN_DETECTED",
+        "UNKNOWN_INVOCATION",
+      ]);
     });
   });
 
