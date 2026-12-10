@@ -101,13 +101,15 @@ function walkActions(
       action.type === "token_approval" &&
       options?.currentLedger !== undefined
     ) {
+      const longExpiryDistance =
+        options.approvalLongExpiryLedgerDistance ?? LONG_EXPIRY_LEDGER_DISTANCE;
       if (
         action.expirationLedger >
-        options.currentLedger + LONG_EXPIRY_LEDGER_DISTANCE
+        options.currentLedger + longExpiryDistance
       ) {
         warnings.push({
           code: "APPROVAL_LONG_EXPIRY",
-          message: `Approval expires at ledger ${action.expirationLedger}, which is more than ${LONG_EXPIRY_LEDGER_DISTANCE} ledgers from now (current: ${options.currentLedger})`,
+          message: `Approval expires at ledger ${action.expirationLedger}, which is more than ${longExpiryDistance} ledgers from now (current: ${options.currentLedger})`,
           severity: "warn",
           actionIndex,
         });
