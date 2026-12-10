@@ -67,6 +67,7 @@ describe("parseArgs: defaults", () => {
     expect(args.raw).toBe(false);
     expect(args.trusted).toEqual([]);
     expect(args.currentLedger).toBeUndefined();
+    expect(args.failOn).toBe("critical");
     expect(args.noColor).toBe(false);
     expect(args.help).toBe(false);
     expect(args.version).toBe(false);
@@ -182,6 +183,17 @@ describe("parseArgs: flags", () => {
     expect(() => parseArgs(["AAAA", "--current-ledger", "1.5"])).toThrow(
       ArgsError,
     );
+  });
+
+  it("parses --fail-on for info, warn, and critical (case-insensitive)", () => {
+    expect(parseArgs(["AAAA", "--fail-on", "info"]).failOn).toBe("info");
+    expect(parseArgs(["AAAA", "--fail-on", "warn"]).failOn).toBe("warn");
+    expect(parseArgs(["AAAA", "--fail-on", "CRITICAL"]).failOn).toBe("critical");
+  });
+
+  it("throws ArgsError on an invalid --fail-on severity", () => {
+    expect(() => parseArgs(["AAAA", "--fail-on", "high"])).toThrow(ArgsError);
+    expect(() => parseArgs(["AAAA", "--fail-on", ""])).toThrow(ArgsError);
   });
 
   it("--no-color sets noColor to true", () => {

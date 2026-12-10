@@ -338,6 +338,20 @@ describe("computeExitCode", () => {
   it("returns 2 when the preview failed", () => {
     expect(computeExitCode(makeResult({ ok: false }))).toBe(2);
   });
+
+  it("respects custom failOn severity thresholds (info < warn < critical)", () => {
+    const infoWarning: Warning = {
+      code: "SELF_TRANSFER",
+      message: "Self transfer",
+      severity: "info",
+    };
+    expect(computeExitCode(makeResult({ warnings: [infoWarning] }), "info")).toBe(1);
+    expect(computeExitCode(makeResult({ warnings: [infoWarning] }), "warn")).toBe(0);
+    expect(computeExitCode(makeResult({ warnings: [warnWarning] }), "warn")).toBe(1);
+    expect(computeExitCode(makeResult({ warnings: [warnWarning] }), "critical")).toBe(0);
+    expect(computeExitCode(makeResult({ warnings: [criticalWarning] }), "warn")).toBe(1);
+    expect(computeExitCode(makeResult({ warnings: [] }), "info")).toBe(0);
+  });
 });
 
 // ---------------------------------------------------------------------------

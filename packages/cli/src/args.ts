@@ -1,3 +1,4 @@
+import type { Warning } from "@soroclear/core";
 import { parseArgs as nodeParseArgs } from "node:util";
 
 // ---------------------------------------------------------------------------
@@ -21,6 +22,9 @@ export function resolveNetworkPassphrase(network: string): string {
 
 export const DEFAULT_RPC_URL = "https://soroban-testnet.stellar.org";
 export const DEFAULT_NETWORK = "testnet";
+export type Severity = Warning["severity"];
+export const DEFAULT_FAIL_ON: Severity = "critical";
+const VALID_SEVERITIES: readonly Severity[] = ["info", "warn", "critical"];
 
 // ---------------------------------------------------------------------------
 // Types
@@ -40,6 +44,7 @@ export interface ParsedArgs {
   raw: boolean;
   trusted: string[];
   currentLedger: number | undefined;
+  failOn: Severity;
   noColor: boolean;
   help: boolean;
   version: boolean;
@@ -68,6 +73,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     raw?: boolean;
     trusted?: string[];
     "current-ledger"?: string;
+    "fail-on"?: string;
     "no-color"?: boolean;
     help?: boolean;
     version?: boolean;
@@ -86,6 +92,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
         raw: { type: "boolean" },
         trusted: { type: "string", multiple: true },
         "current-ledger": { type: "string" },
+        "fail-on": { type: "string" },
         "no-color": { type: "boolean" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
@@ -157,6 +164,17 @@ export function parseArgs(argv: string[]): ParsedArgs {
     currentLedger = n;
   }
 
+  let failOn: Severity = DEFAULT_FAIL_ON;
+  if (values["fail-on"] !== undefined) {
+    const normalized = values["fail-on"].toLowerCase();
+    if (!VALID_SEVERITIES.includes(normalized as Severity)) {
+      throw new ArgsError(
+        `Invalid --fail-on value: ${values["fail-on"]} (expected info, warn, or critical)`,
+      );
+    }
+    failOn = normalized as Severity;
+  }
+
   return {
     xdrSource,
     rpcUrl: values.rpc ?? DEFAULT_RPC_URL,
@@ -165,6 +183,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     raw: values.raw ?? false,
     trusted: values.trusted ?? [],
     currentLedger,
+    failOn,
     noColor: values["no-color"] ?? false,
     help,
     version,

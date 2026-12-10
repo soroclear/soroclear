@@ -62,6 +62,7 @@ soroclear preview [xdr] [options]
 | `--raw` | Include the raw simulation response in `--json` output | off |
 | `--trusted <contractId>` | Mark a contract as trusted (repeatable) | none |
 | `--current-ledger <n>` | Current ledger sequence; enables the `APPROVAL_LONG_EXPIRY` warning | unset |
+| `--fail-on <severity>` | Minimum warning severity that triggers exit code 1 (`info`, `warn`, `critical`) | `critical` |
 | `--no-color` | Disable ANSI colors | off |
 | `-h, --help` | Show help | |
 | `-v, --version` | Show the version number | |
