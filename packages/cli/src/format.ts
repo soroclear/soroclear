@@ -152,11 +152,23 @@ export function formatJson(result: PreviewResult, opts: { raw: boolean }): strin
 // Exit codes
 // ---------------------------------------------------------------------------
 
-/** 0 = ok, no critical warnings. 1 = ok, at least one critical warning. 2 = preview failed. */
-export function computeExitCode(result: PreviewResult): 0 | 1 | 2 {
+const SEVERITY_RANK: Record<Warning["severity"], number> = {
+  info: 0,
+  warn: 1,
+  critical: 2,
+};
+
+/** 0 = ok, no warnings at or above failOn. 1 = ok, warning at or above failOn. 2 = preview failed. */
+export function computeExitCode(
+  result: PreviewResult,
+  failOn: Warning["severity"] = "critical",
+): 0 | 1 | 2 {
   if (!result.ok) return 2;
-  const hasCritical = result.warnings.some((w) => w.severity === "critical");
-  return hasCritical ? 1 : 0;
+  const threshold = SEVERITY_RANK[failOn];
+  const exceeds = result.warnings.some(
+    (w) => SEVERITY_RANK[w.severity] >= threshold,
+  );
+  return exceeds ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -182,6 +194,7 @@ Options:
   --raw                    Include the raw simulation response in --json output
   --trusted <contractId>   Mark a contract as trusted (repeatable)
   --current-ledger <n>     Current ledger sequence; enables APPROVAL_LONG_EXPIRY checks
+  --fail-on <severity>     Exit 1 on warnings at or above severity: info | warn | critical (default: critical)
   --no-color               Disable ANSI colors
   -h, --help               Show this help
   -v, --version            Show the version number

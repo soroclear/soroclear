@@ -111,6 +111,29 @@ describe("run: exit code mapping", () => {
     expect(code).toBe(1);
   });
 
+  it("exits 1 when --fail-on warn is passed and a warn-severity warning is present", async () => {
+    const { io } = makeIO();
+    const warnOnly: Warning = {
+      code: "BURN_DETECTED",
+      message: "Burn detected",
+      severity: "warn",
+    };
+    const previewFn: PreviewFn = vi
+      .fn()
+      .mockResolvedValue(makeResult({ warnings: [warnOnly] }));
+    expect(await run(["AAAA"], io, previewFn)).toBe(0);
+    expect(await run(["AAAA", "--fail-on", "warn"], io, previewFn)).toBe(1);
+    expect(await run(["AAAA", "--fail-on", "info"], io, previewFn)).toBe(1);
+  });
+
+  it("exits 2 on an invalid --fail-on value", async () => {
+    const { io, stderr } = makeIO();
+    const previewFn: PreviewFn = vi.fn();
+    expect(await run(["AAAA", "--fail-on", "bogus"], io, previewFn)).toBe(2);
+    expect(stderr.join("")).toContain("--fail-on");
+    expect(previewFn).not.toHaveBeenCalled();
+  });
+
   it("exits 2 when the preview failed (ok: false)", async () => {
     const { io } = makeIO();
     const previewFn: PreviewFn = vi
