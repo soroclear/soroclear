@@ -304,8 +304,10 @@ Not implemented yet:
   heuristic, not a ledger-entry TTL check).
 - A wallet integration demo (e.g. Freighter).
 - Publishing the packages to npm.
-- Code-splitting the demo bundle (the production build is a single ~790 KB
-  JS chunk today, mostly `@stellar/stellar-sdk`).
+
+The demo loads the Stellar SDK when you build a sample scenario or request a
+preview. The initial JavaScript file dropped from about 795 kB to 225 kB
+(uncompressed production build output). This does not measure page-load time.
 
 ## Contributing
 
