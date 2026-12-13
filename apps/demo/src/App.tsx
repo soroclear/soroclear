@@ -1,24 +1,50 @@
-import { useState } from "react";
-import { TransactionPreviewLoader } from "@soroclear/react";
+import { useEffect, useState } from "react";
+import type { TransactionPreviewLoaderProps } from "@soroclear/react";
 import { RPC_URL } from "./contracts.js";
-import {
-  buildBurnScenario,
-  buildSwapScenario,
-  buildTransferScenario,
-  buildUnlimitedApprovalScenario,
-} from "./scenarios.js";
-
+type ScenarioBuilder = keyof Pick<
+  typeof import("./scenarios.js"),
+  "buildBurnScenario" | "buildSwapScenario" | "buildTransferScenario" | "buildUnlimitedApprovalScenario"
+>;
 interface Scenario {
   label: string;
-  build: () => Promise<string>;
+  builder: ScenarioBuilder;
 }
 
 const SCENARIOS: Scenario[] = [
-  { label: "Simple transfer", build: buildTransferScenario },
-  { label: "Unlimited approval", build: buildUnlimitedApprovalScenario },
-  { label: "Nested swap", build: buildSwapScenario },
-  { label: "Burn", build: buildBurnScenario },
+  { label: "Simple transfer", builder: "buildTransferScenario" },
+  { label: "Unlimited approval", builder: "buildUnlimitedApprovalScenario" },
+  { label: "Nested swap", builder: "buildSwapScenario" },
+  { label: "Burn", builder: "buildBurnScenario" },
 ];
+
+type PreviewLoader = typeof import("@soroclear/react").TransactionPreviewLoader;
+
+function DeferredPreview(props: TransactionPreviewLoaderProps) {
+  const { tx } = props;
+  const [Loader, setLoader] = useState<PreviewLoader>();
+  const [failedFor, setFailedFor] = useState<string>();
+
+  useEffect(() => {
+    if (!tx || Loader) return;
+    let active = true;
+    void import("@soroclear/react").then(
+      ({ TransactionPreviewLoader }) => {
+        if (active) setLoader(() => TransactionPreviewLoader);
+      },
+      () => {
+        if (active) setFailedFor(tx);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [tx, Loader]);
+
+  if (!tx) return null;
+  if (Loader) return <Loader {...props} />;
+  if (failedFor === tx) return <p className="soroclear-error" role="alert">Failed to load preview</p>;
+  return <p className="soroclear-loading" role="status">Loading preview&hellip;</p>;
+}
 
 export function App() {
   const [xdrInput, setXdrInput] = useState("");
@@ -35,7 +61,8 @@ export function App() {
     setScenarioError(undefined);
     setLoadingScenario(scenario.label);
     try {
-      const xdr = await scenario.build();
+      const builders = await import("./scenarios.js");
+      const xdr = await builders[scenario.builder]();
       setXdrInput(xdr);
       setPreviewTx(xdr);
     } catch (error) {
@@ -98,7 +125,7 @@ export function App() {
       </section>
 
       <section aria-label="Preview result">
-        <TransactionPreviewLoader tx={previewTx} rpcUrl={RPC_URL} />
+        <DeferredPreview tx={previewTx} rpcUrl={RPC_URL} />
       </section>
 
       <section aria-label="About this preview" style={{ marginTop: 24, fontSize: "0.9em" }}>
