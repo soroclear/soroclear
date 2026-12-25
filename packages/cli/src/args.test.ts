@@ -67,6 +67,7 @@ describe("parseArgs: defaults", () => {
     expect(args.raw).toBe(false);
     expect(args.trusted).toEqual([]);
     expect(args.currentLedger).toBeUndefined();
+    expect(args.failOn).toBe("critical");
     expect(args.noColor).toBe(false);
     expect(args.help).toBe(false);
     expect(args.version).toBe(false);
@@ -74,6 +75,18 @@ describe("parseArgs: defaults", () => {
 });
 
 describe("parseArgs: flags", () => {
+  it.each(["info", "warn", "critical"])("accepts --fail-on %s", (severity) => {
+    const args = parseArgs(["preview", "--fail-on", severity, "AAAA"]);
+    expect(args.failOn).toBe(severity);
+  });
+
+  it("rejects unknown and missing --fail-on values", () => {
+    expect(() => parseArgs(["AAAA", "--fail-on", "bogus"])).toThrow(
+      /--fail-on.*info.*warn.*critical/,
+    );
+    expect(() => parseArgs(["AAAA", "--fail-on"])).toThrow(ArgsError);
+  });
+
   it("--rpc overrides the default RPC URL", () => {
     const args = parseArgs(["AAAA", "--rpc", "https://example.org/rpc"]);
     expect(args.rpcUrl).toBe("https://example.org/rpc");

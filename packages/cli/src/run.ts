@@ -110,5 +110,5 @@ export async function run(
     io.stdout(formatHuman(result, { color }));
   }
 
-  return computeExitCode(result);
+  return computeExitCode(result, args.failOn);
 }

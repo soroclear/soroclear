@@ -1,4 +1,5 @@
 import { parseArgs as nodeParseArgs } from "node:util";
+import type { Warning } from "@soroclear/core";
 
 // ---------------------------------------------------------------------------
 // Network name -> passphrase mapping
@@ -21,6 +22,7 @@ export function resolveNetworkPassphrase(network: string): string {
 
 export const DEFAULT_RPC_URL = "https://soroban-testnet.stellar.org";
 export const DEFAULT_NETWORK = "testnet";
+export const DEFAULT_FAIL_ON = "critical";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -40,6 +42,7 @@ export interface ParsedArgs {
   raw: boolean;
   trusted: string[];
   currentLedger: number | undefined;
+  failOn: Warning["severity"];
   noColor: boolean;
   help: boolean;
   version: boolean;
@@ -68,6 +71,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     raw?: boolean;
     trusted?: string[];
     "current-ledger"?: string;
+    "fail-on"?: string;
     "no-color"?: boolean;
     help?: boolean;
     version?: boolean;
@@ -86,6 +90,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
         raw: { type: "boolean" },
         trusted: { type: "string", multiple: true },
         "current-ledger": { type: "string" },
+        "fail-on": { type: "string" },
         "no-color": { type: "boolean" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
@@ -147,6 +152,11 @@ export function parseArgs(argv: string[]): ParsedArgs {
     );
   }
 
+  const failOn = values["fail-on"] ?? DEFAULT_FAIL_ON;
+  if (failOn !== "info" && failOn !== "warn" && failOn !== "critical") {
+    throw new ArgsError("--fail-on must be info, warn, or critical");
+  }
+
   let currentLedger: number | undefined;
   if (values["current-ledger"] !== undefined) {
     const raw = values["current-ledger"];
@@ -165,6 +175,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     raw: values.raw ?? false,
     trusted: values.trusted ?? [],
     currentLedger,
+    failOn,
     noColor: values["no-color"] ?? false,
     help,
     version,

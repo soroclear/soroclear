@@ -147,9 +147,12 @@ if (!preview.ok) {
 ```sh
 node packages/cli/dist/index.js preview AAAAAgAAAA...
 node packages/cli/dist/index.js preview --json --raw AAAAAgAAAA...
+node packages/cli/dist/index.js preview --fail-on warn AAAAAgAAAA...
 cat tx.xdr | node packages/cli/dist/index.js preview -
 ```
 
+Use `--fail-on` to choose the lowest warning severity that returns exit code `1`
+after a successful preview. The levels are `info`, `warn` and `critical` (default).
 Full flag reference: [packages/cli/README.md](packages/cli/README.md).
 
 ### React
