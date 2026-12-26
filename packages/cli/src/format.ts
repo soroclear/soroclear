@@ -1,5 +1,5 @@
 import type { Action, PreviewResult, Warning } from "@soroclear/core";
-import { DEFAULT_RPC_URL } from "./args.js";
+import { DEFAULT_FAIL_ON, DEFAULT_RPC_URL } from "./args.js";
 
 // ---------------------------------------------------------------------------
 // Color
@@ -152,11 +152,22 @@ export function formatJson(result: PreviewResult, opts: { raw: boolean }): strin
 // Exit codes
 // ---------------------------------------------------------------------------
 
-/** 0 = ok, no critical warnings. 1 = ok, at least one critical warning. 2 = preview failed. */
-export function computeExitCode(result: PreviewResult): 0 | 1 | 2 {
+const SEVERITY_RANK: Record<Warning["severity"], number> = {
+  info: 0,
+  warn: 1,
+  critical: 2,
+};
+
+/** 0 = below threshold. 1 = threshold met. 2 = preview failed. */
+export function computeExitCode(
+  result: PreviewResult,
+  failOn: Warning["severity"] = DEFAULT_FAIL_ON,
+): 0 | 1 | 2 {
   if (!result.ok) return 2;
-  const hasCritical = result.warnings.some((w) => w.severity === "critical");
-  return hasCritical ? 1 : 0;
+  const meetsThreshold = result.warnings.some(
+    (w) => SEVERITY_RANK[w.severity] >= SEVERITY_RANK[failOn],
+  );
+  return meetsThreshold ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -182,13 +193,14 @@ Options:
   --raw                    Include the raw simulation response in --json output
   --trusted <contractId>   Mark a contract as trusted (repeatable)
   --current-ledger <n>     Current ledger sequence; enables APPROVAL_LONG_EXPIRY checks
+  --fail-on <severity>     Minimum severity for exit 1: info | warn | critical (default: ${DEFAULT_FAIL_ON})
   --no-color               Disable ANSI colors
   -h, --help               Show this help
   -v, --version            Show the version number
 
 Exit codes:
-  0  ok, no critical warnings
-  1  ok, at least one critical warning
+  0  ok, no warnings at or above the threshold
+  1  ok, at least one warning at or above the threshold
   2  preview failed, or bad usage
 `;
 }

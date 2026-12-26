@@ -54,6 +54,7 @@ describe("run: help / version", () => {
     const code = await run(["--help"], io, previewFn);
     expect(code).toBe(0);
     expect(stdout.join("")).toContain("Usage:");
+    expect(stdout.join("")).toContain("--fail-on");
     expect(previewFn).not.toHaveBeenCalled();
   });
 
@@ -68,6 +69,15 @@ describe("run: help / version", () => {
 });
 
 describe("run: bad usage", () => {
+  it("rejects invalid --fail-on values before previewing", async () => {
+    const { io, stderr } = makeIO();
+    const previewFn: PreviewFn = vi.fn();
+    const code = await run(["AAAA", "--fail-on", "bogus"], io, previewFn);
+    expect(code).toBe(2);
+    expect(stderr.join("")).toContain("--fail-on");
+    expect(previewFn).not.toHaveBeenCalled();
+  });
+
   it("exits 2 and writes to stderr on missing XDR", async () => {
     const { io, stderr } = makeIO();
     const previewFn: PreviewFn = vi.fn();
@@ -95,6 +105,30 @@ describe("run: bad usage", () => {
 });
 
 describe("run: exit code mapping", () => {
+  it.each<[string[], Warning["severity"][], number]>([
+    [[], ["warn"], 0],
+    [["--fail-on", "info"], [], 0],
+    [["--fail-on", "info"], ["info"], 1],
+    [["--fail-on", "warn"], ["info"], 0],
+    [["--fail-on", "warn"], ["info", "warn"], 1],
+    [["--fail-on", "warn"], ["critical"], 1],
+    [["--fail-on", "critical"], ["warn"], 0],
+    [["--fail-on", "critical"], ["critical"], 1],
+  ])("with flags %j and warnings %j exits %i", async (flags, levels, expected) => {
+    const { io } = makeIO();
+    const warnings = levels.map((severity) => ({ ...criticalWarning, severity }));
+    const previewFn: PreviewFn = vi.fn().mockResolvedValue(makeResult({ warnings }));
+    expect(await run(["preview", ...flags, "AAAA"], io, previewFn)).toBe(expected);
+  });
+
+  it("keeps exit code 2 for failed previews even when warnings meet the threshold", async () => {
+    const { io } = makeIO();
+    const previewFn: PreviewFn = vi
+      .fn()
+      .mockResolvedValue(makeResult({ ok: false, warnings: [criticalWarning] }));
+    expect(await run(["AAAA", "--fail-on", "info"], io, previewFn)).toBe(2);
+  });
+
   it("exits 0 when ok with no critical warnings", async () => {
     const { io } = makeIO();
     const previewFn: PreviewFn = vi.fn().mockResolvedValue(makeResult());
